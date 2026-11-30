@@ -34,6 +34,9 @@
           <p class="eyebrow">DISCIPLINE DETAILS</p><h2 id="editorTitle">New discipline</h2>
           <form id="disciplineForm">
             <label>Name<input id="disciplineName" maxlength="60" placeholder="e.g. History" required></label>
+            <label>Semester<select id="disciplineSemester"><option value="full-year">Full year</option><option value="semester-1">Semester 1</option><option value="semester-2">Semester 2</option></select></label>
+            <label>Class type<select id="disciplineType"><option value="common">Common class</option><option value="optional">Optional class</option></select></label>
+            <label>Credits<input id="disciplineCredits" type="number" min="0" max="1000" step="0.5" value="0"></label>
             <label>Weekly hours<input id="disciplineHours" type="number" min="0" max="60" step="0.5" value="3" required></label>
             <label>Colour<select id="disciplineColor"><option value="lilac">Lilac</option><option value="blue">Blue</option><option value="mint">Mint</option><option value="peach">Peach</option><option value="rose">Rose</option><option value="yellow">Yellow</option></select></label>
             <div class="form-actions"><button class="button primary" type="submit">Save discipline</button><button id="deleteDisciplineBtn" class="button danger" type="button" hidden>Delete</button></div>
@@ -51,7 +54,7 @@
     <form id="slotForm" method="dialog">
       <div class="dialog-heading"><div><p class="eyebrow">TIMETABLE ENTRY</p><h2 id="slotDialogTitle">Add session</h2></div><button type="button" id="closeDialog" class="icon-button" aria-label="Close">×</button></div>
       <label>Discipline<select id="slotDiscipline" required></select></label>
-      <div class="two-col"><label>Day<select id="slotDay"><option value="1">Monday</option><option value="2">Tuesday</option><option value="3">Wednesday</option><option value="4">Thursday</option><option value="5">Friday</option><option value="6">Saturday</option><option value="7">Sunday</option></select></label><label>Start time<input id="slotStart" type="time" value="09:00" required></label></div>
+      <div class="two-col"><label>Day<select id="slotDay"><option value="1">Monday</option><option value="2">Tuesday</option><option value="3">Wednesday</option><option value="4">Thursday</option><option value="5">Friday</option><option value="6">Saturday</option><option value="7">Sunday</option></select></label><label>Start time<input id="slotStart" type="time" step="1800" value="09:00" required></label></div>
       <label>Duration (hours)<input id="slotDuration" type="number" min="0.5" max="12" step="0.5" value="1" required></label>
       <p id="slotError" class="error" role="alert"></p>
       <div class="form-actions"><button id="saveSlotBtn" class="button primary" type="submit">Save session</button><button id="deleteSlotBtn" class="button danger" type="button" hidden>Delete</button></div>
