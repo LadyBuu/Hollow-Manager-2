@@ -1,0 +1,66 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#f5f2ec">
+  <title>Discipline Timetable</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <header class="topbar">
+    <div><p class="eyebrow">A LITTLE LESS ADMIN</p><h1>Discipline timetable</h1><p class="sub">Plan the week. Keep the hours honest.</p></div>
+    <div class="top-actions">
+      <button id="exportBtn" class="button secondary">Export</button>
+      <button id="importBtn" class="button secondary">Import</button>
+      <input id="importFile" type="file" accept=".json,application/json" hidden>
+    </div>
+  </header>
+  <main>
+    <section class="summary-row">
+      <div class="summary"><span>Disciplines</span><strong id="disciplineCount">0</strong></div>
+      <div class="summary"><span>Scheduled hours</span><strong id="scheduledTotal">0h</strong></div>
+      <div class="summary"><span>Weekly target</span><strong id="targetTotal">0h</strong></div>
+      <div class="summary"><span>Unscheduled</span><strong id="remainingTotal">0h</strong></div>
+    </section>
+    <div class="workspace">
+      <aside class="sidebar">
+        <section class="panel">
+          <div class="panel-heading"><div><p class="eyebrow">YOUR SUBJECTS</p><h2>Disciplines</h2></div><button id="addDisciplineBtn" class="button primary small">+ Add</button></div>
+          <div id="disciplineList" class="discipline-list"></div>
+          <p class="hint">Set each discipline's weekly target, then place its sessions in the timetable.</p>
+        </section>
+        <section class="panel editor" id="disciplineEditor">
+          <p class="eyebrow">DISCIPLINE DETAILS</p><h2 id="editorTitle">New discipline</h2>
+          <form id="disciplineForm">
+            <label>Name<input id="disciplineName" maxlength="60" placeholder="e.g. History" required></label>
+            <label>Weekly hours<input id="disciplineHours" type="number" min="0" max="60" step="0.5" value="3" required></label>
+            <label>Colour<select id="disciplineColor"><option value="lilac">Lilac</option><option value="blue">Blue</option><option value="mint">Mint</option><option value="peach">Peach</option><option value="rose">Rose</option><option value="yellow">Yellow</option></select></label>
+            <div class="form-actions"><button class="button primary" type="submit">Save discipline</button><button id="deleteDisciplineBtn" class="button danger" type="button" hidden>Delete</button></div>
+          </form>
+        </section>
+      </aside>
+      <section class="panel timetable-panel">
+        <div class="panel-heading timetable-heading"><div><p class="eyebrow">THE WEEK AT A GLANCE</p><h2>Timetable</h2></div><button id="addSlotBtn" class="button primary">+ Add session</button></div>
+        <div id="timetable" class="timetable-wrap"></div>
+        <div class="legend"><span><i class="legend-dot"></i> Session</span><span>Click a session to edit it</span></div>
+      </section>
+    </div>
+  </main>
+  <dialog id="slotDialog">
+    <form id="slotForm" method="dialog">
+      <div class="dialog-heading"><div><p class="eyebrow">TIMETABLE ENTRY</p><h2 id="slotDialogTitle">Add session</h2></div><button type="button" id="closeDialog" class="icon-button" aria-label="Close">×</button></div>
+      <label>Discipline<select id="slotDiscipline" required></select></label>
+      <div class="two-col"><label>Day<select id="slotDay"><option value="1">Monday</option><option value="2">Tuesday</option><option value="3">Wednesday</option><option value="4">Thursday</option><option value="5">Friday</option><option value="6">Saturday</option><option value="7">Sunday</option></select></label><label>Start time<input id="slotStart" type="time" value="09:00" required></label></div>
+      <label>Duration (hours)<input id="slotDuration" type="number" min="0.5" max="12" step="0.5" value="1" required></label>
+      <p id="slotError" class="error" role="alert"></p>
+      <div class="form-actions"><button id="saveSlotBtn" class="button primary" type="submit">Save session</button><button id="deleteSlotBtn" class="button danger" type="button" hidden>Delete</button></div>
+    </form>
+  </dialog>
+  <dialog id="importDialog">
+    <form method="dialog"><div class="dialog-heading"><div><p class="eyebrow">IMPORT SCHEDULE</p><h2>What should happen to this data?</h2></div><button type="button" id="closeImport" class="icon-button">×</button></div><p class="hint">Replace overwrites the current timetable. Add merges the imported disciplines and sessions; matching discipline names are reused.</p><div class="form-actions"><button id="replaceImport" class="button danger" type="button">Replace current</button><button id="mergeImport" class="button primary" type="button">Add to current</button></div></form>
+  </dialog>
+  <footer>Saved automatically in this browser · Export a backup whenever you need one.</footer>
+  <script src="app.js"></script>
+</body>
+</html>
