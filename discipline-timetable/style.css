@@ -106,3 +106,35 @@ body[data-theme="dating-sim"] .topbar h1{color:#79559e;text-shadow:1px 1px #fff,
 .timetable .slot strong{font-size:11px}
 .timetable .slot span,.timetable .slot small{font-size:9px;line-height:1.25}
 .timetable .slot small{opacity:.7}
+
+/* High-contrast discipline list and timetable surfaces on dark palettes */
+body:is([data-theme="dark"],[data-theme="vaporwave"],[data-theme="carnival"],[data-theme="gits"],[data-theme="stained-glass-dark"],[data-theme="grotesque"],[data-theme="choc-cake"],[data-theme="orchestrion"]) .discipline-item{
+  background:var(--paper);color:var(--ink);border-color:var(--line);
+}
+body:is([data-theme="dark"],[data-theme="vaporwave"],[data-theme="carnival"],[data-theme="gits"],[data-theme="stained-glass-dark"],[data-theme="grotesque"],[data-theme="choc-cake"],[data-theme="orchestrion"]) .discipline-item:hover{
+  border-color:var(--accent);filter:brightness(1.18);
+}
+body:is([data-theme="dark"],[data-theme="vaporwave"],[data-theme="carnival"],[data-theme="gits"],[data-theme="stained-glass-dark"],[data-theme="grotesque"],[data-theme="choc-cake"],[data-theme="orchestrion"]) .discipline-item.active{
+  background:var(--white);border:2px solid var(--accent);color:var(--ink);
+}
+body:is([data-theme="dark"],[data-theme="vaporwave"],[data-theme="carnival"],[data-theme="gits"],[data-theme="stained-glass-dark"],[data-theme="grotesque"],[data-theme="choc-cake"],[data-theme="orchestrion"]) .discipline-hours,
+body:is([data-theme="dark"],[data-theme="vaporwave"],[data-theme="carnival"],[data-theme="gits"],[data-theme="stained-glass-dark"],[data-theme="grotesque"],[data-theme="choc-cake"],[data-theme="orchestrion"]) .meta-tag{
+  color:var(--ink);opacity:.88;
+}
+body:is([data-theme="dark"],[data-theme="vaporwave"],[data-theme="carnival"],[data-theme="gits"],[data-theme="stained-glass-dark"],[data-theme="grotesque"],[data-theme="choc-cake"],[data-theme="orchestrion"]) .meta-tag{
+  background:var(--white);border-color:var(--accent);
+}
+body:is([data-theme="dark"],[data-theme="vaporwave"],[data-theme="carnival"],[data-theme="gits"],[data-theme="stained-glass-dark"],[data-theme="grotesque"],[data-theme="choc-cake"],[data-theme="orchestrion"]) .timetable td{
+  border-right-color:var(--line);
+}
+body:is([data-theme="dark"],[data-theme="vaporwave"],[data-theme="carnival"],[data-theme="gits"],[data-theme="stained-glass-dark"],[data-theme="grotesque"],[data-theme="choc-cake"],[data-theme="orchestrion"]) .timetable th,
+body:is([data-theme="dark"],[data-theme="vaporwave"],[data-theme="carnival"],[data-theme="gits"],[data-theme="stained-glass-dark"],[data-theme="grotesque"],[data-theme="choc-cake"],[data-theme="orchestrion"]) .timetable td:first-child,
+body:is([data-theme="dark"],[data-theme="vaporwave"],[data-theme="carnival"],[data-theme="gits"],[data-theme="stained-glass-dark"],[data-theme="grotesque"],[data-theme="choc-cake"],[data-theme="orchestrion"]) .legend{
+  color:var(--muted);
+}
+body:is([data-theme="dark"],[data-theme="vaporwave"],[data-theme="carnival"],[data-theme="gits"],[data-theme="stained-glass-dark"],[data-theme="grotesque"],[data-theme="choc-cake"],[data-theme="orchestrion"]) .tone-lilac{background:#493b68;color:#fff4ff}
+body:is([data-theme="dark"],[data-theme="vaporwave"],[data-theme="carnival"],[data-theme="gits"],[data-theme="stained-glass-dark"],[data-theme="grotesque"],[data-theme="choc-cake"],[data-theme="orchestrion"]) .tone-blue{background:#294b68;color:#f0f7ff}
+body:is([data-theme="dark"],[data-theme="vaporwave"],[data-theme="carnival"],[data-theme="gits"],[data-theme="stained-glass-dark"],[data-theme="grotesque"],[data-theme="choc-cake"],[data-theme="orchestrion"]) .tone-mint{background:#28533f;color:#effff4}
+body:is([data-theme="dark"],[data-theme="vaporwave"],[data-theme="carnival"],[data-theme="gits"],[data-theme="stained-glass-dark"],[data-theme="grotesque"],[data-theme="choc-cake"],[data-theme="orchestrion"]) .tone-peach{background:#70452f;color:#fff3e9}
+body:is([data-theme="dark"],[data-theme="vaporwave"],[data-theme="carnival"],[data-theme="gits"],[data-theme="stained-glass-dark"],[data-theme="grotesque"],[data-theme="choc-cake"],[data-theme="orchestrion"]) .tone-rose{background:#673b4a;color:#fff0f4}
+body:is([data-theme="dark"],[data-theme="vaporwave"],[data-theme="carnival"],[data-theme="gits"],[data-theme="stained-glass-dark"],[data-theme="grotesque"],[data-theme="choc-cake"],[data-theme="orchestrion"]) .tone-yellow{background:#625324;color:#fff9dc}
