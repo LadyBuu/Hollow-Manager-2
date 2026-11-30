@@ -97,3 +97,9 @@ body[data-theme="dating-sim"] .topbar h1{color:#a849aa;text-shadow:2px 2px #fff,
 body[data-theme="dating-sim"] .discipline-item{background:#fff0fb;border:1px dotted #c99bd8;border-radius:6px}
 body[data-theme="dating-sim"] .timetable td{border-color:#ddc8eb}
 @media(max-width:850px){.top-actions{width:100%}.theme-control{flex:1}.theme-control select{flex:1;min-width:0}}
+
+/* Light: companion green theme */
+body[data-theme="light"]{--paper:#f0f5ef;--white:#fbfff9;--ink:#293b30;--muted:#758879;--line:#dce7dc;--accent:#568a65;--panel-shadow:0 12px 35px #294b3010}
+body[data-theme="light"] .discipline-item{background:#f4f8f2;color:var(--ink)}
+body[data-theme="light"] .discipline-item.active{background:#e8f2e7;border-color:#9cbea0}
+body[data-theme="light"] .button.primary{background:#568a65}
