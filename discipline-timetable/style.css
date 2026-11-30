@@ -93,3 +93,16 @@ body[data-theme="dating-sim"] .button.primary{background:linear-gradient(180deg,
 body[data-theme="dating-sim"] input,body[data-theme="dating-sim"] select{border:2px solid #c4a6e4;border-radius:2px}
 body[data-theme="dating-sim"] .topbar h1{color:#79559e;text-shadow:1px 1px #fff,2px 2px #b99cdb}
 @media(max-width:850px){.top-actions{width:100%}.theme-control{flex:1}.theme-control select{flex:1;min-width:0}}
+
+/* Semester, class type and credit metadata */
+.discipline-tags{display:flex;flex-wrap:wrap;gap:4px;margin-top:5px}
+.meta-tag{display:inline-block;font-size:9px;line-height:1.5;padding:1px 5px;border:1px solid var(--line);border-radius:5px;color:var(--muted);background:var(--paper)}
+.meta-tag.optional{border-style:dashed;color:var(--accent)}
+.timetable tbody tr{height:37px}
+.timetable td.time-label{height:37px;padding-top:5px;vertical-align:top}
+.timetable td.day-cell{height:37px;padding:3px;vertical-align:top}
+.timetable td.slot-cell{padding:3px;vertical-align:stretch}
+.timetable .slot{height:100%;min-height:31px;display:flex;flex-direction:column;justify-content:center;gap:2px;overflow:hidden}
+.timetable .slot strong{font-size:11px}
+.timetable .slot span,.timetable .slot small{font-size:9px;line-height:1.25}
+.timetable .slot small{opacity:.7}
