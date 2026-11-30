@@ -3,6 +3,8 @@
   const DAYS = ['Monday','Tuesday','Wednesday','Thursday','Friday','Saturday','Sunday'];
   const COLORS = ['lilac','blue','mint','peach','rose','yellow'];
   const STORAGE_KEY = 'discipline-timetable-v1';
+  const THEME_KEY = 'discipline-timetable-theme-v1';
+  const THEMES = ['dark','light','pastel','carnival','stained-glass-dark','stained-glass-light','deco-nouveau','vaporwave','maximal','gits','grotesque','illuminated','discowing','choc-cake','dada','ukiyo-e','brutalist','orchestrion','rococo','nautical-tile','dating-sim'];
   const $ = id => document.getElementById(id);
   let state = loadState(), selectedDisciplineId = null, editingSlotId = null, pendingImport = null;
 
@@ -12,6 +14,7 @@
   function normalize(v){return {version:1,disciplines:v.disciplines.filter(x=>x&&typeof x.name==='string').map(x=>({id:String(x.id||uid('disc')),name:x.name.trim(),weeklyHours:Math.max(0,number(x.weeklyHours)),color:COLORS.includes(x.color)?x.color:'lilac'})),slots:(v.slots||[]).filter(x=>x&&v.disciplines.some(d=>String(d.id)===String(x.disciplineId))).map(x=>({id:String(x.id||uid('slot')),disciplineId:String(x.disciplineId),day:Math.min(7,Math.max(1,number(x.day)||1)),start:validTime(x.start)?x.start:'09:00',duration:Math.min(12,Math.max(.5,number(x.duration)||1))}))}}
   function validTime(v){return /^([01]\d|2[0-3]):[0-5]\d$/.test(v||'')}
   function save(){localStorage.setItem(STORAGE_KEY,JSON.stringify(state));render()}
+  function applyTheme(theme){const chosen=THEMES.includes(theme)?theme:'light';document.body.dataset.theme=chosen;$('themeSelect').value=chosen;localStorage.setItem(THEME_KEY,chosen)}
   function hours(n){return Number.isInteger(n)?n+'h':n.toFixed(1)+'h'}
   function discipline(id){return state.disciplines.find(d=>d.id===id)}
   function slotEnd(s){const [h,m]=s.start.split(':').map(Number);return h*60+m+s.duration*60}
@@ -49,5 +52,7 @@
   $('importFile').addEventListener('change',async e=>{const file=e.target.files[0];e.target.value='';if(!file)return;try{const parsed=JSON.parse(await file.text());if(!parsed||!Array.isArray(parsed.disciplines)||!Array.isArray(parsed.slots))throw new Error('Expected a timetable JSON with disciplines and slots.');pendingImport=normalize(parsed);$('importDialog').showModal()}catch(err){alert('Could not import: '+err.message)}});
   function importData(mode){if(!pendingImport)return;if(mode==='replace')state=pendingImport;else{const idMap={};for(const d of pendingImport.disciplines){let existing=state.disciplines.find(x=>x.name.toLowerCase()===d.name.toLowerCase());if(!existing){existing={...d,id:uid('disc')};state.disciplines.push(existing)}idMap[d.id]=existing.id}for(const s of pendingImport.slots){const mapped={...s,id:uid('slot'),disciplineId:idMap[s.disciplineId]};const range=slotRange(mapped),candidate={day:mapped.day,start:range.start,end:range.end};if(!state.slots.some(x=>overlaps(candidate,{day:x.day,...slotRange(x)})))state.slots.push(mapped)}}pendingImport=null;$('importDialog').close();save();openDiscipline()}
   $('replaceImport').addEventListener('click',()=>importData('replace'));$('mergeImport').addEventListener('click',()=>importData('merge'));$('closeImport').addEventListener('click',()=>{$('importDialog').close();pendingImport=null});
+  $('themeSelect').addEventListener('change',e=>applyTheme(e.target.value));
+  applyTheme(localStorage.getItem(THEME_KEY)||'light');
   render();openDiscipline();
 })();
