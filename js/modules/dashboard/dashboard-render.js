@@ -243,10 +243,10 @@
                 icon: ICONS.missions
             },
             {
-                href: 'discipline-timetable/',
+                href: './discipline-timetable/index.html',
                 label: 'Timetable Creator',
                 description: 'Plan weekly discipline hours',
-                icon: '\\u25A6'
+                icon: '\u25A6'
             }
         ];
 
