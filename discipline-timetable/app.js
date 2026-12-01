@@ -62,37 +62,31 @@
   $('closeDialog').addEventListener('click',closeSlot);
   $('exportBtn').addEventListener('click',()=>{const blob=new Blob([JSON.stringify({app:'discipline-timetable',version:1,exportedAt:new Date().toISOString(),disciplines:state.disciplines,slots:state.slots},null,2)],{type:'application/json'});const url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download='discipline-timetable.json';a.click();URL.revokeObjectURL(url)});
   $('importBtn').addEventListener('click',()=>$('importFile').click());
-  function convertHollowBlade(parsed){
-    const root=parsed?.data||parsed, curriculum=root?.curriculum;
-    if(!curriculum||!Array.isArray(curriculum.disciplines)||!curriculum.schedules||typeof curriculum.schedules!=='object')return null;
-    const disciplines=curriculum.disciplines.map(d=>({id:String(d.id),name:String(d.name||'').trim(),weeklyHours:number(d.weeklyHours),color:'lilac',semester:'full-year',classType:'common',credits:0})).filter(d=>d.name);
-    const byId=new Map(disciplines.map(d=>[d.id,d]));
-    const durationData=curriculum.classDurations||{};
-    let chosen=null;
-    for(const studentId of Object.keys(curriculum.schedules)){
-      const weeks=curriculum.schedules[studentId]||{};
-      for(const week of Object.keys(weeks).sort((a,b)=>Number(a)-Number(b))){
-        const schedule=weeks[week]||{}, slots=[];
-        for(const dayKey of Object.keys(schedule)){
-          const day=Number(dayKey);
-          if(!Number.isInteger(day)||day<1||day>7)continue;
-          const daySlots=schedule[dayKey]||{};
-          for(const hourKey of Object.keys(daySlots)){
-            const disciplineId=String(daySlots[hourKey]), hour=Number(hourKey), d=byId.get(disciplineId);
-            if(!d||!Number.isInteger(hour)||hour<0||hour>23)continue;
-            const key=studentId+'_'+week+'_'+day+'_'+hour;
-            const duration=Math.max(.5,number(durationData[key])||1);
-            slots.push({id:uid('slot'),disciplineId:d.id,day,start:String(hour).padStart(2,'0')+':00',duration:Math.min(12,duration)});
-          }
-        }
-        if(slots.length){chosen={studentId,week,slots};break}
-      }
-      if(chosen)break;
+  function parseCharacterSchedule(text){
+    const lines=text.split(/\r?\n/);
+    if(!/^Hollow Blades\s*[—-]\s*Character Schedule Export/i.test(lines[0]||''))throw new Error('This is not a Hollow Blades Character Schedule Export.');
+    const character=(lines[1]||'').trim();
+    const weekMatch=(lines[2]||'').match(/Week\s+(\d+)/i);
+    if(!character||!weekMatch)throw new Error('Could not read the character name or week.');
+    const labels=new Map(), slots=[];
+    const cells=line=>Array.from({length:7},(_,i)=>(line.slice(7+i*16,23+i*16)||'').trim());
+    for(const line of lines){
+      const match=line.match(/^\s*(\d{2}):00\s{2}/);
+      if(!match)continue;
+      const hour=Number(match[1]), values=cells(line);
+      values.forEach((label,i)=>{
+        if(!label||label==='—'||label==='-' )return;
+        if(!labels.has(label))labels.set(label,{id:uid('disc'),name:label,weeklyHours:0,color:COLORS[labels.size%COLORS.length],semester:'full-year',classType:'common',credits:0});
+        const d=labels.get(label), prior=slots.find(s=>s.disciplineId===d.id&&s.day===i+1&&slotEnd(s)===hour*60);
+        if(prior)prior.duration+=1;
+        else slots.push({id:uid('slot'),disciplineId:d.id,day:i+1,start:String(hour).padStart(2,'0')+':00',duration:1});
+        d.weeklyHours+=1;
+      });
     }
-    if(!chosen)throw new Error('This Hollow Blades file has no scheduled classes to convert.');
-    return {version:1,disciplines,slots:chosen.slots,_sourceLabel:'Hollow Blades · student '+chosen.studentId+' · week '+chosen.week};
+    if(!slots.length)throw new Error('No scheduled classes were found in this text export.');
+    return {version:1,disciplines:Array.from(labels.values()),slots,_sourceLabel:character+' · week '+weekMatch[1]};
   }
-  $('importFile').addEventListener('change',async e=>{const file=e.target.files[0];e.target.value='';if(!file)return;try{const parsed=JSON.parse(await file.text());let importable=parsed;if(!parsed||!Array.isArray(parsed.disciplines)||!Array.isArray(parsed.slots)){importable=convertHollowBlade(parsed);if(!importable)throw new Error('Expected timetable JSON or a Hollow Blades Manager export.');}pendingImport=normalize(importable);$('importDialog').showModal();if(importable._sourceLabel)alert('Converted '+importable._sourceLabel+'. Choose Replace or Add to import it.')}catch(err){alert('Could not import: '+err.message)}});
+  $('importFile').addEventListener('change',async e=>{const file=e.target.files[0];e.target.value='';if(!file)return;try{const text=await file.text();let importable;if(/\.txt$/i.test(file.name)||text.startsWith('Hollow Blades'))importable=parseCharacterSchedule(text);else{const parsed=JSON.parse(text);if(!parsed||!Array.isArray(parsed.disciplines)||!Array.isArray(parsed.slots))throw new Error('Import the Hollow Blades Character Schedule Export (.txt), or a timetable JSON backup.');importable=parsed;}pendingImport=normalize(importable);$('importDialog').showModal();if(importable._sourceLabel)alert('Converted '+importable._sourceLabel+'. Choose Replace or Add to import it.')}catch(err){alert('Could not import: '+err.message)}});
   function importData(mode){if(!pendingImport)return;if(mode==='replace')state=pendingImport;else{const idMap={};for(const d of pendingImport.disciplines){let existing=state.disciplines.find(x=>x.name.toLowerCase()===d.name.toLowerCase());if(!existing){existing={...d,id:uid('disc')};state.disciplines.push(existing)}idMap[d.id]=existing.id}for(const s of pendingImport.slots){const mapped={...s,id:uid('slot'),disciplineId:idMap[s.disciplineId]};const range=slotRange(mapped),candidate={day:mapped.day,start:range.start,end:range.end};if(!state.slots.some(x=>overlaps(candidate,{day:x.day,...slotRange(x)})))state.slots.push(mapped)}}pendingImport=null;$('importDialog').close();save();openDiscipline()}
   $('replaceImport').addEventListener('click',()=>importData('replace'));$('mergeImport').addEventListener('click',()=>importData('merge'));$('closeImport').addEventListener('click',()=>{$('importDialog').close();pendingImport=null});
   $('themeSelect').addEventListener('change',e=>applyTheme(e.target.value));
