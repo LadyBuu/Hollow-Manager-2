@@ -25,7 +25,7 @@
   function slotRange(s){const [h,m]=s.start.split(':').map(Number);return {start:h*60+m,end:slotEnd(s)}}
   function escapeHtml(s){return String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
   function render(){
-    $('disciplineCount').textContent=state.disciplines.length;
+    $('disciplineCount').textContent=visibleDisciplines().length;
     const shownDisciplines=visibleDisciplines(),shownSlots=visibleSlots();
     const total=shownSlots.reduce((a,s)=>a+s.duration,0),target=shownDisciplines.reduce((a,d)=>a+d.weeklyHours,0);
     $('scheduledTotal').textContent=hours(total);$('targetTotal').textContent=hours(target);$('remainingTotal').textContent=hours(Math.max(0,target-total));
