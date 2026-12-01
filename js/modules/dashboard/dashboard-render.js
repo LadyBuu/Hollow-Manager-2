@@ -241,6 +241,12 @@
                 label: 'Missions',
                 description: 'Manage missions',
                 icon: ICONS.missions
+            },
+            {
+                href: 'discipline-timetable/',
+                label: 'Timetable Creator',
+                description: 'Plan weekly discipline hours',
+                icon: '\\u25A6'
             }
         ];
 
@@ -251,7 +257,10 @@
 
         for (var i = 0; i < links.length; i++) {
             var link = links[i];
-            html += '<a href="#" data-tab="' + escapeHtml(link.tab) + '" class="quick-link">';
+            var href = link.href || '#';
+            var tabAttribute = link.tab ? ' data-tab="' + escapeHtml(link.tab) + '"' : '';
+            var targetAttribute = link.href ? ' target="_blank" rel="noopener"' : '';
+            html += '<a href="' + escapeHtml(href) + '"' + tabAttribute + targetAttribute + ' class="quick-link">';
             html += '<div class="quick-link-icon" aria-hidden="true">' + escapeHtml(link.icon) + '</div>';
             html += '<div class="quick-link-label">' + escapeHtml(link.label) + '</div>';
             html += '<div class="quick-link-description">' + escapeHtml(link.description) + '</div>';
