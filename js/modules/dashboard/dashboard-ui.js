@@ -317,11 +317,13 @@
             if (!link) {
                 return;
             }
-            e.preventDefault();
             var tab = link.getAttribute('data-tab');
             if (tab) {
+                e.preventDefault();
                 TabManager.switchTo(tab, true);
             }
+            // Links without a data-tab are standalone tools/pages.
+            // Let the browser follow their href normally.
         });
     }
 
