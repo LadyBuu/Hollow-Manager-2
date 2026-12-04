@@ -12,7 +12,8 @@ Open `index.html` in a browser. Data is saved automatically in that browser's lo
 - Create, edit and delete disciplines, with year, semester, common/optional type, ECTS credits, weekly hours and colour.
 - Filter the discipline list by year, semester and class type. Disciplines without an assigned year appear in every year filter.
 - View the degree-wide ECTS total, global semester totals, and per-year ECTS split into Semester 1, Semester 2 and full-year credits, alongside discipline count and scheduled-hours progress.
-- Add sessions to any day of the week with a start time and duration.
+- Switch the timetable view by academic year and semester; the all-years view directs you to the per-year timetable selector when schedules would overlap.
+- Add sessions to any day of the week with a start time and duration. Different academic years and non-overlapping semesters can use the same time slot.
 - Edit or delete sessions by clicking them in the timetable.
 - Prevent overlapping sessions.
 - Track scheduled hours against each discipline's weekly target.
