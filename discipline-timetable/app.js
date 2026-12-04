@@ -65,7 +65,7 @@
     const shownDisciplines=visibleDisciplines(),shownSlots=visibleSlots();
     const total=shownSlots.reduce((a,s)=>a+s.duration,0),target=shownDisciplines.reduce((a,d)=>a+d.weeklyHours,0);
     $('scheduledTotal').textContent=hours(total);$('targetTotal').textContent=hours(target);$('remainingTotal').textContent=hours(Math.max(0,target-total));
-    $('disciplineList').innerHTML=listed.length?listed.map(d=>{const done=state.slots.filter(s=>s.disciplineId===d.id).reduce((a,s)=>a+s.duration,0);return '<button class="discipline-item '+(selectedDisciplineId===d.id?'active':'')+'" data-discipline="'+escapeHtml(d.id)+'"><i class="swatch tone-'+d.color+'"></i><span class="discipline-meta"><span class="discipline-name">'+escapeHtml(d.name)+'</span><span class="discipline-hours">'+hours(done)+' / '+hours(d.weeklyHours)+' scheduled</span></span></button>'}).join(''):'<p class="hint">No disciplines yet. Add your first one above.</p>';
+    $('disciplineList').innerHTML=listed.length?listed.map(d=>{const done=state.slots.filter(s=>s.disciplineId===d.id).reduce((a,s)=>a+s.duration,0);return '<div class="discipline-entry"><button class="discipline-item '+(selectedDisciplineId===d.id?'active':'')+'" data-discipline="'+escapeHtml(d.id)+'"><i class="swatch tone-'+d.color+'"></i><span class="discipline-meta"><span class="discipline-name">'+escapeHtml(d.name)+'</span><span class="discipline-hours">'+hours(done)+' / '+hours(d.weeklyHours)+' scheduled</span></span></button></div>'}).join(''):'<p class="hint">No disciplines yet. Add your first one above.</p>';
     placeDisciplineEditor(selectedDisciplineId);
     renderTimetable();
     if(selectedDisciplineId&&!discipline(selectedDisciplineId))selectedDisciplineId=null;
@@ -93,12 +93,11 @@
   }
   function placeDisciplineEditor(id=null){
     const editor=$('disciplineEditor'),list=$('disciplineList');
-    if(!editor||!list)return;
-    // Keep the editor as a sibling of the list. Putting it inside the list means
-    // render() can erase it whenever the discipline buttons are rebuilt.
+    if(!editor||!list||!list.parentNode)return;
     const selected=id?Array.from(list.querySelectorAll('[data-discipline]')).find(el=>el.dataset.discipline===String(id)):null;
-    const anchor=selected||list;
-    if(anchor.parentNode)anchor.parentNode.insertBefore(editor,anchor.nextSibling);
+    const entry=selected?.closest('.discipline-entry');
+    if(entry)entry.appendChild(editor);
+    else list.parentNode.insertBefore(editor,list.nextSibling);
   }
   function openDiscipline(id=null){
     const editor=$('disciplineEditor');
