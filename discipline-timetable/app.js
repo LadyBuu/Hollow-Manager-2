@@ -58,9 +58,6 @@
     $('degreeName').value=state.degreeName||'';
     const allEcts=state.disciplines.reduce((sum,d)=>sum+d.credits,0);
     $('ectsTotal').textContent=fmtEcts(allEcts);
-    $('ectsSemester1').textContent=fmtEcts(ectsFor(state.disciplines,'semester-1'));
-    $('ectsSemester2').textContent=fmtEcts(ectsFor(state.disciplines,'semester-2'));
-    $('ectsFullYear').textContent=fmtEcts(ectsFor(state.disciplines,'full-year'));
     renderDegreeOverview();
     const listed=listedDisciplines();
     $('disciplineCount').textContent=listed.length;
