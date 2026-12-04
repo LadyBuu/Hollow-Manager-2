@@ -143,3 +143,5 @@ body:is([data-theme="dark"],[data-theme="vaporwave"],[data-theme="carnival"],[da
 /* Calendar semester controls */
 .calendar-actions{display:flex;align-items:end;gap:8px;flex-wrap:wrap}.calendar-semester{min-width:145px}.calendar-actions .button{white-space:nowrap}.button.danger{background:#a83e45;color:#fff;border:1px solid #8e3037}
 @media(max-width:600px){.calendar-actions{width:100%}.calendar-semester{flex:1}.calendar-actions .button{flex:1}}
+
+.year-filter-label{margin:0 0 10px}.year-filter-label select{padding:8px 10px}.discipline-item{order:0}
