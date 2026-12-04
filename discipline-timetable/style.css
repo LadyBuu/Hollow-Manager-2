@@ -145,3 +145,7 @@ body:is([data-theme="dark"],[data-theme="vaporwave"],[data-theme="carnival"],[da
 @media(max-width:600px){.calendar-actions{width:100%}.calendar-semester{flex:1}.calendar-actions .button{flex:1}}
 
 .year-filter-label{margin:0 0 10px}.year-filter-label select{padding:8px 10px}.discipline-item{order:0}
+
+
+/* Degree planning and discipline list filters */
+.degree-name-label{margin-bottom:14px}.filter-grid{display:grid;grid-template-columns:1fr;gap:8px;margin:0 0 12px}.filter-grid label{margin:0}.filter-grid select{padding:8px 10px}.degree-overview{padding:18px}.degree-year-row{display:grid;grid-template-columns:1fr 1fr;gap:6px 12px;padding:10px 0;border-bottom:1px solid var(--line);font-size:12px;color:var(--muted)}.degree-year-row strong{color:var(--ink)}.degree-year-row span:last-child{text-align:right}@media(min-width:1050px){.filter-grid{grid-template-columns:1fr 1fr}.filter-grid label:first-child{grid-column:span 2}}@media(max-width:850px){.degree-year-row{grid-template-columns:1fr 1fr}}
