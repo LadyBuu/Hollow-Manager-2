@@ -6,6 +6,8 @@
   const THEME_KEY = 'discipline-timetable-theme-v1';
   const THEMES = ['dark','light','vaporwave','pastel','carnival','maximal','gits','stained-glass','stained-glass-dark','deco-nouveau','grotesque','illuminated','discowing','choc-cake','dada','ukiyo-e','brutalist','orchestrion','rococo','nautical-tile','dating-sim'];
   const $ = id => document.getElementById(id);
+  // Keep a permanent reference because the editor is moved between list entries.
+  const disciplineEditorElement = $('disciplineEditor');
   let state = loadState(), selectedDisciplineId = null, editingSlotId = null, pendingImport = null, calendarSemester = 'all', calendarYear = 'all', disciplineYearFilter = 'all', disciplineSemesterFilter = 'all', disciplineTypeFilter = 'all';
 
   function uid(prefix='id'){return prefix+'_'+Date.now().toString(36)+'_'+Math.random().toString(36).slice(2,8)}
@@ -92,7 +94,7 @@
     html+='</tbody></table>';$('timetable').innerHTML=html;
   }
   function placeDisciplineEditor(id=null){
-    const editor=$('disciplineEditor'),list=$('disciplineList');
+    const editor=disciplineEditorElement,list=$('disciplineList');
     if(!editor||!list||!list.parentNode)return;
     const selected=id?Array.from(list.querySelectorAll('[data-discipline]')).find(el=>el.dataset.discipline===String(id)):null;
     const entry=selected?.closest('.discipline-entry');
@@ -100,7 +102,7 @@
     else list.parentNode.insertBefore(editor,list.nextSibling);
   }
   function openDiscipline(id=null){
-    const editor=$('disciplineEditor');
+    const editor=disciplineEditorElement;
     if(!editor)return;
     selectedDisciplineId=id;
     const d=id?discipline(id):null;
