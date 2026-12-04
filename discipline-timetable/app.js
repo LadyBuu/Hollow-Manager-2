@@ -66,6 +66,7 @@
     const total=shownSlots.reduce((a,s)=>a+s.duration,0),target=shownDisciplines.reduce((a,d)=>a+d.weeklyHours,0);
     $('scheduledTotal').textContent=hours(total);$('targetTotal').textContent=hours(target);$('remainingTotal').textContent=hours(Math.max(0,target-total));
     $('disciplineList').innerHTML=listed.length?listed.map(d=>{const done=state.slots.filter(s=>s.disciplineId===d.id).reduce((a,s)=>a+s.duration,0);return '<button class="discipline-item '+(selectedDisciplineId===d.id?'active':'')+'" data-discipline="'+escapeHtml(d.id)+'"><i class="swatch tone-'+d.color+'"></i><span class="discipline-meta"><span class="discipline-name">'+escapeHtml(d.name)+'</span><span class="discipline-hours">'+hours(done)+' / '+hours(d.weeklyHours)+' scheduled</span></span></button>'}).join(''):'<p class="hint">No disciplines yet. Add your first one above.</p>';
+    placeDisciplineEditor(selectedDisciplineId);
     renderTimetable();
     if(selectedDisciplineId&&!discipline(selectedDisciplineId))selectedDisciplineId=null;
   }
