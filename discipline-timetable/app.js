@@ -31,7 +31,8 @@
     if(!years.length){$('degreeYearOverview').innerHTML='<p class="hint">Add disciplines and assign years to build the degree overview.</p>';return;}
     $('degreeYearOverview').innerHTML=years.map(year=>{
       const ds=state.disciplines.filter(d=>d.year===year),ects=ds.reduce((sum,d)=>sum+d.credits,0),target=ds.reduce((sum,d)=>sum+d.weeklyHours,0),scheduled=state.slots.filter(s=>ds.some(d=>d.id===s.disciplineId)).reduce((sum,s)=>sum+s.duration,0);
-      return '<div class="degree-year-row"><strong>Year '+year+'</strong><span>'+ds.length+' disciplines</span><span>'+ects.toLocaleString(undefined,{maximumFractionDigits:1)} ECTS</span><span>'+hours(scheduled)+' / '+hours(target)+' weekly</span></div>';
+      const complete=target>0&&scheduled>=target;
+      return '<div class="degree-year-row"><strong>Year '+year+'</strong><span>'+ds.length+' disciplines</span><span>'+ects.toLocaleString(undefined,{maximumFractionDigits:1)} ECTS</span><span>'+hours(scheduled)+' / '+hours(target)+' weekly</span><span class="year-status '+(complete?'complete':'incomplete')+'">'+(complete?'Weekly timetable complete':'Still needs scheduling')+'</span></div>';
     }).join('');
   }
   function render(){
