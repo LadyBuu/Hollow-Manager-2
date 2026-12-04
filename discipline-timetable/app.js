@@ -19,7 +19,7 @@
   function applyTheme(theme){const chosen=THEMES.includes(theme)?theme:'dark';document.body.dataset.theme=chosen;$('themeSelect').value=chosen;localStorage.setItem(THEME_KEY,chosen)}
   function hours(n){return Number.isInteger(n)?n+'h':n.toFixed(1)+'h'}
   function discipline(id){return state.disciplines.find(d=>d.id===id)}
-  function appliesToCalendar(d){return calendarSemester==='all'||d.semester==='full-year'||d.semester===calendarSemester}
+  function appliesToCalendar(d){return !!d&&(calendarSemester==='all'||d.semester==='full-year'||d.semester===calendarSemester)}
   function visibleDisciplines(){return state.disciplines.filter(d=>appliesToCalendar(d)&&(calendarYear==='all'||d.year===null||String(d.year)===calendarYear))}
   function renderCalendarYearFilter(){
     const select=$('calendarYear'),years=[...new Set(state.disciplines.map(d=>d.year).filter(Number.isInteger))].sort((a,b)=>a-b);
