@@ -26,19 +26,25 @@
   function overlaps(a,b){return a.day===b.day&&a.start<b.end&&b.start<a.end}
   function slotRange(s){const [h,m]=s.start.split(':').map(Number);return {start:h*60+m,end:slotEnd(s)}}
   function escapeHtml(s){return String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
+  function ectsFor(ds,semester){return ds.filter(d=>d.semester===semester).reduce((sum,d)=>sum+d.credits,0)}
+  function fmtEcts(n){return n.toLocaleString(undefined,{maximumFractionDigits:1})}
   function renderDegreeOverview(){
     const years=[...new Set(state.disciplines.map(d=>d.year).filter(Number.isInteger))].sort((a,b)=>a-b);
     if(!years.length){$('degreeYearOverview').innerHTML='<p class="hint">Add disciplines and assign years to build the degree overview.</p>';return;}
     $('degreeYearOverview').innerHTML=years.map(year=>{
-      const ds=state.disciplines.filter(d=>d.year===year),ects=ds.reduce((sum,d)=>sum+d.credits,0),target=ds.reduce((sum,d)=>sum+d.weeklyHours,0),scheduled=state.slots.filter(s=>ds.some(d=>d.id===s.disciplineId)).reduce((sum,s)=>sum+s.duration,0);
+      const ds=state.disciplines.filter(d=>d.year===year),s1=ectsFor(ds,'semester-1'),s2=ectsFor(ds,'semester-2'),full=ectsFor(ds,'full-year'),ects=s1+s2+full,target=ds.reduce((sum,d)=>sum+d.weeklyHours,0),scheduled=state.slots.filter(s=>ds.some(d=>d.id===s.disciplineId)).reduce((sum,s)=>sum+s.duration,0);
       const complete=target>0&&scheduled>=target;
-      return '<div class="degree-year-row"><strong>Year '+year+'</strong><span>'+ds.length+' disciplines</span><span>'+ects.toLocaleString(undefined,{maximumFractionDigits:1})+' ECTS</span><span>'+hours(scheduled)+' / '+hours(target)+' weekly</span><span class="year-status '+(complete?'complete':'incomplete')+'">'+(complete?'Weekly timetable complete':'Still needs scheduling')+'</span></div>';
+      return '<div class="degree-year-row"><strong>Year '+year+'</strong><span>'+ds.length+' disciplines</span><span>'+fmtEcts(s1)+' S1 ECTS</span><span>'+fmtEcts(s2)+' S2 ECTS</span><span>'+fmtEcts(full)+' full-year ECTS</span><b>'+fmtEcts(ects)+' total ECTS</b><span>'+hours(scheduled)+' / '+hours(target)+' weekly</span><span class="year-status '+(complete?'complete':'incomplete')+'">'+(complete?'Weekly timetable complete':'Still needs scheduling')+'</span></div>';
     }).join('');
   }
   function render(){
     renderYearFilter();
     $('degreeName').value=state.degreeName||'';
-    $('ectsTotal').textContent=state.disciplines.reduce((sum,d)=>sum+d.credits,0).toLocaleString(undefined,{maximumFractionDigits:1});
+    const allEcts=state.disciplines.reduce((sum,d)=>sum+d.credits,0);
+    $('ectsTotal').textContent=fmtEcts(allEcts);
+    $('ectsSemester1').textContent=fmtEcts(ectsFor(state.disciplines,'semester-1'));
+    $('ectsSemester2').textContent=fmtEcts(ectsFor(state.disciplines,'semester-2'));
+    $('ectsFullYear').textContent=fmtEcts(ectsFor(state.disciplines,'full-year'));
     renderDegreeOverview();
     const listed=listedDisciplines();
     $('disciplineCount').textContent=listed.length;
@@ -86,7 +92,17 @@
   $('slotForm').addEventListener('submit',e=>{e.preventDefault();const s={id:editingSlotId||uid('slot'),disciplineId:$('slotDiscipline').value,day:Number($('slotDay').value),start:$('slotStart').value,duration:number($('slotDuration').value)};if(!validTime(s.start)||s.duration<.5||s.duration>12||slotEnd(s)>1440||Number(s.start.split(':')[1])%30!==0){$('slotError').textContent='Use a start time on the hour or half-hour, and check the duration.';return}const range=slotRange(s),candidate={day:s.day,start:range.start,end:range.end};const conflict=state.slots.find(x=>x.id!==s.id&&overlaps(candidate,{day:x.day,...slotRange(x)}));if(conflict){$('slotError').textContent='This overlaps another session ('+discipline(conflict.disciplineId)?.name+').';return}const i=state.slots.findIndex(x=>x.id===s.id);if(i>=0)state.slots[i]=s;else state.slots.push(s);selectedDisciplineId=s.disciplineId;closeSlot();save()});
   $('deleteSlotBtn').addEventListener('click',()=>{if(!editingSlotId)return;state.slots=state.slots.filter(s=>s.id!==editingSlotId);closeSlot();save()});
   $('closeDialog').addEventListener('click',closeSlot);
-  $('exportBtn').addEventListener('click',()=>{const blob=new Blob([JSON.stringify({app:'discipline-timetable',version:1,exportedAt:new Date().toISOString(),degreeName:state.degreeName,disciplines:state.disciplines,slots:state.slots},null,2)],{type:'application/json'});const url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download='discipline-timetable.json';a.click();URL.revokeObjectURL(url)});
+  function downloadExport(data,filename){const blob=new Blob([JSON.stringify(data,null,2)],{type:'application/json'}),url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download=filename;a.click();URL.revokeObjectURL(url)}
+  function exportDegree(){downloadExport({app:'discipline-timetable',version:1,exportScope:'degree',exportedAt:new Date().toISOString(),degreeName:state.degreeName,disciplines:state.disciplines,slots:state.slots},'degree-plan.json')}
+  function exportCurrentTimetable(){
+    const year=disciplineYearFilter==='all'?null:Number(disciplineYearFilter),semester=calendarSemester;
+    const disciplines=state.disciplines.filter(d=>(year===null||d.year===null||d.year===year)&&(semester==='all'||d.semester==='full-year'||d.semester===semester));
+    const ids=new Set(disciplines.map(d=>d.id)),slots=state.slots.filter(s=>ids.has(s.disciplineId));
+    const label=[year===null?'all-years':'year-'+year,semester==='all'?'full-year':semester].join('-');
+    downloadExport({app:'discipline-timetable',version:1,exportScope:'timetable',scopeYear:year,scopeSemester:semester,exportedAt:new Date().toISOString(),degreeName:state.degreeName,disciplines,slots},label+'-timetable.json');
+  }
+  $('exportTimetableBtn').addEventListener('click',exportCurrentTimetable);
+  $('exportDegreeBtn').addEventListener('click',exportDegree);
   $('importBtn').addEventListener('click',()=>$('importFile').click());
   function parseCharacterSchedule(text){
     const lines=text.split(/\r?\n/);
@@ -112,8 +128,34 @@
     if(!slots.length)throw new Error('No scheduled classes were found in this text export.');
     return {version:1,disciplines:Array.from(labels.values()),slots,_sourceLabel:character+' · week '+weekMatch[1]};
   }
-  $('importFile').addEventListener('change',async e=>{const file=e.target.files[0];e.target.value='';if(!file)return;try{const text=await file.text();let importable;if(/\.txt$/i.test(file.name)||text.startsWith('Hollow Blades'))importable=parseCharacterSchedule(text);else{const parsed=JSON.parse(text);if(!parsed||!Array.isArray(parsed.disciplines)||!Array.isArray(parsed.slots))throw new Error('Import the Hollow Blades Character Schedule Export (.txt), or a timetable JSON backup.');importable=parsed;}pendingImport=normalize(importable);$('importDialog').showModal();if(importable._sourceLabel)alert('Converted '+importable._sourceLabel+'. Choose Replace or Add to import it.')}catch(err){alert('Could not import: '+err.message)}});
-  function importData(mode){if(!pendingImport)return;if(mode==='replace')state=pendingImport;else{const idMap={};for(const d of pendingImport.disciplines){let existing=state.disciplines.find(x=>x.name.toLowerCase()===d.name.toLowerCase());if(!existing){existing={...d,id:uid('disc')};state.disciplines.push(existing)}idMap[d.id]=existing.id}for(const s of pendingImport.slots){const mapped={...s,id:uid('slot'),disciplineId:idMap[s.disciplineId]};const range=slotRange(mapped),candidate={day:mapped.day,start:range.start,end:range.end};if(!state.slots.some(x=>overlaps(candidate,{day:x.day,...slotRange(x)})))state.slots.push(mapped)}}if(mode==='replace'&&pendingImport.degreeName)state.degreeName=pendingImport.degreeName;pendingImport=null;$('importDialog').close();save();openDiscipline()}
+  $('importFile').addEventListener('change',async e=>{const file=e.target.files[0];e.target.value='';if(!file)return;try{const text=await file.text();let importable;if(/\.txt$/i.test(file.name)||text.startsWith('Hollow Blades'))importable=parseCharacterSchedule(text);else{const parsed=JSON.parse(text);if(!parsed||!Array.isArray(parsed.disciplines)||!Array.isArray(parsed.slots))throw new Error('Import the Hollow Blades Character Schedule Export (.txt), or a timetable JSON backup.');importable=parsed;}pendingImport={...normalize(importable),exportScope:importable.exportScope==='timetable'?'timetable':'degree',scopeYear:Number.isInteger(importable.scopeYear)?importable.scopeYear:null,scopeSemester:['all','semester-1','semester-2'].includes(importable.scopeSemester)?importable.scopeSemester:'all'};$('importDialog').showModal();if(importable._sourceLabel)alert('Converted '+importable._sourceLabel+'. Choose Replace or Add to import it.')}catch(err){alert('Could not import: '+err.message)}});
+  function importData(mode){
+    if(!pendingImport)return;
+    const incoming=pendingImport,scope=incoming.exportScope||'degree';
+    if(mode==='replace'&&scope==='degree'){
+      state={version:1,degreeName:incoming.degreeName||'',disciplines:incoming.disciplines,slots:incoming.slots};
+    }else{
+      const idMap={};
+      for(const d of incoming.disciplines){
+        let existing=state.disciplines.find(x=>x.name.toLocaleLowerCase()===d.name.toLocaleLowerCase());
+        if(!existing){existing={...d,id:uid('disc')};state.disciplines.push(existing)}
+        else if(mode==='replace')Object.assign(existing,{weeklyHours:d.weeklyHours,color:d.color,semester:d.semester,classType:d.classType,credits:d.credits,year:d.year});
+        idMap[d.id]=existing.id;
+      }
+      if(mode==='replace'&&scope==='timetable'){
+        const inScope=d=>(incoming.scopeYear===null||d.year===null||d.year===incoming.scopeYear)&&(incoming.scopeSemester==='all'||d.semester==='full-year'||d.semester===incoming.scopeSemester);
+        const scopeIds=new Set(state.disciplines.filter(inScope).map(d=>d.id));
+        state.slots=state.slots.filter(s=>!scopeIds.has(s.disciplineId));
+      }
+      for(const s of incoming.slots){
+        const mapped={...s,id:uid('slot'),disciplineId:idMap[s.disciplineId]||s.disciplineId};
+        const range=slotRange(mapped),candidate={day:mapped.day,start:range.start,end:range.end};
+        if(!state.slots.some(x=>overlaps(candidate,{day:x.day,...slotRange(x)})))state.slots.push(mapped);
+      }
+      if(mode==='replace'&&incoming.degreeName)state.degreeName=incoming.degreeName;
+    }
+    pendingImport=null;$('importDialog').close();save();openDiscipline();
+  }
   $('replaceImport').addEventListener('click',()=>importData('replace'));$('mergeImport').addEventListener('click',()=>importData('merge'));$('closeImport').addEventListener('click',()=>{$('importDialog').close();pendingImport=null});
   $('themeSelect').addEventListener('change',e=>applyTheme(e.target.value));
   applyTheme(localStorage.getItem(THEME_KEY)||'dark');
