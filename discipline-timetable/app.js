@@ -104,6 +104,7 @@
   function openDiscipline(id=null){
     const editor=disciplineEditorElement;
     if(!editor)return;
+    editor.hidden=false;
     selectedDisciplineId=id;
     const d=id?discipline(id):null;
     const fields={
@@ -126,7 +127,8 @@
   }
   function openSlot(id=null,defaults={}){if(calendarYear==='all'&&new Set(state.disciplines.map(d=>d.year).filter(Number.isInteger)).size>1){alert('Choose a timetable year before adding or editing a session.');return}const available=visibleDisciplines();if(!available.length){alert('There are no disciplines for this calendar semester. Add or change a discipline first.');return}editingSlotId=id;const s=id?state.slots.find(x=>x.id===id):null;$('slotDialogTitle').textContent=s?'Edit session':'Add session';$('slotDiscipline').innerHTML=available.map(d=>'<option value="'+escapeHtml(d.id)+'">'+escapeHtml(d.name)+'</option>').join('');$('slotDiscipline').value=(s&&appliesToCalendar(discipline(s.disciplineId))?s.disciplineId:null)||defaults.disciplineId|| (appliesToCalendar(discipline(selectedDisciplineId))?selectedDisciplineId:null)||available[0].id;$('slotDay').value=s?.day||defaults.day||1;$('slotStart').value=s?.start||defaults.start||'09:00';$('slotDuration').value=s?.duration||1;$('slotError').textContent='';$('deleteSlotBtn').hidden=!s;$('slotDialog').showModal()}
   function closeSlot(){$('slotDialog').close();editingSlotId=null}
-  $('addDisciplineBtn').addEventListener('click',()=>{openDiscipline();$('disciplineEditor').scrollIntoView({behavior:'smooth',block:'nearest'});$('disciplineName').focus({preventScroll:true})});
+  $('addDisciplineBtn').addEventListener('click',()=>{openDiscipline();disciplineEditorElement.scrollIntoView({behavior:'smooth',block:'nearest'});$('disciplineName').focus({preventScroll:true})});
+  $('closeDisciplineEditor').addEventListener('click',()=>{selectedDisciplineId=null;disciplineEditorElement.hidden=true;render()});
   $('disciplineYearFilter').addEventListener('change',e=>{disciplineYearFilter=e.target.value;selectedDisciplineId=null;render();openDiscipline()});
   $('disciplineSemesterFilter').addEventListener('change',e=>{disciplineSemesterFilter=e.target.value;render()});
   $('disciplineTypeFilter').addEventListener('change',e=>{disciplineTypeFilter=e.target.value;render()});
