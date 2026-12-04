@@ -151,3 +151,8 @@ body:is([data-theme="dark"],[data-theme="vaporwave"],[data-theme="carnival"],[da
 .degree-name-label{margin-bottom:14px}.filter-grid{display:grid;grid-template-columns:1fr;gap:8px;margin:0 0 12px}.filter-grid label{margin:0}.filter-grid select{padding:8px 10px}.degree-overview{padding:18px}.degree-year-row{display:grid;grid-template-columns:1fr 1fr;gap:6px 12px;padding:10px 0;border-bottom:1px solid var(--line);font-size:12px;color:var(--muted)}.degree-year-row strong{color:var(--ink)}.degree-year-row span:last-child{text-align:right}@media(min-width:1050px){.filter-grid{grid-template-columns:1fr 1fr}.filter-grid label:first-child{grid-column:span 2}}@media(max-width:850px){.degree-year-row{grid-template-columns:1fr 1fr}}
 
 .degree-year-row .year-status{grid-column:1/-1;font-weight:700;font-size:11px}.degree-year-row .year-status.complete{color:#65b887}.degree-year-row .year-status.incomplete{color:var(--muted)}
+
+/* ECTS breakdown and export actions */
+.summary-row{grid-template-columns:repeat(auto-fit,minmax(125px,1fr))}
+.degree-year-row b{color:var(--ink);font-size:12px}
+@media(max-width:600px){.summary-row{grid-template-columns:repeat(2,minmax(0,1fr))}.top-actions{flex-wrap:wrap}.top-actions>button{flex:1}}
