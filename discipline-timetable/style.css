@@ -158,3 +158,12 @@ body:is([data-theme="dark"],[data-theme="vaporwave"],[data-theme="carnival"],[da
 @media(max-width:600px){.summary-row{grid-template-columns:repeat(2,minmax(0,1fr))}.top-actions{flex-wrap:wrap}.top-actions>button{flex:1}}
 
 .year-overview-hint{padding:24px;border:1px dashed var(--line);border-radius:10px;color:var(--muted);text-align:center}
+
+/* Keep each discipline and its inline editor inside its own grid track. */
+.discipline-list{min-width:0;grid-template-columns:minmax(0,1fr)}
+.discipline-entry{display:grid;grid-template-columns:minmax(0,1fr);gap:9px;min-width:0;width:100%}
+.discipline-entry>.discipline-item{min-width:0;max-width:100%}
+.discipline-entry>.editor{min-width:0;width:100%;max-width:100%;margin:0;overflow:hidden}
+.discipline-entry>.editor form{min-width:0;grid-template-columns:minmax(0,1fr)}
+.discipline-entry>.editor input,.discipline-entry>.editor select{min-width:0;max-width:100%}
+#disciplineEditor{min-width:0;max-width:100%}
