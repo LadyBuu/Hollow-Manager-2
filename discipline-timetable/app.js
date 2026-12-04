@@ -142,7 +142,6 @@
     else{d={id:uid('disc'),...values};state.disciplines.push(d);selectedDisciplineId=d.id;$('deleteDisciplineBtn').hidden=false;$('editorTitle').textContent='Edit discipline'}
     localStorage.setItem(STORAGE_KEY,JSON.stringify(state));
     $('disciplineSaveStatus').textContent='Saved automatically';
-    render();
   }
   $('disciplineForm').addEventListener('input',autosaveDiscipline);
   $('disciplineForm').addEventListener('change',autosaveDiscipline);
