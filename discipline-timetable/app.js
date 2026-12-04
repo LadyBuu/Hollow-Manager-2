@@ -154,7 +154,7 @@
     }else{
       const idMap={};
       for(const d of incoming.disciplines){
-        let existing=state.disciplines.find(x=>x.name.toLocaleLowerCase()===d.name.toLocaleLowerCase());
+        let existing=state.disciplines.find(x=>x.name.toLocaleLowerCase()===d.name.toLocaleLowerCase()&&(scope!=='timetable'||(x.year===d.year&&x.semester===d.semester)));
         if(!existing){existing={...d,id:uid('disc')};state.disciplines.push(existing)}
         else if(mode==='replace')Object.assign(existing,{weeklyHours:d.weeklyHours,color:d.color,semester:d.semester,classType:d.classType,credits:d.credits,year:d.year});
         idMap[d.id]=existing.id;
@@ -166,8 +166,8 @@
       }
       for(const s of incoming.slots){
         const mapped={...s,id:uid('slot'),disciplineId:idMap[s.disciplineId]||s.disciplineId};
-        const range=slotRange(mapped),candidate={day:mapped.day,start:range.start,end:range.end};
-        if(!state.slots.some(x=>overlaps(candidate,{day:x.day,...slotRange(x)})))state.slots.push(mapped);
+        const range=slotRange(mapped),candidate={...mapped,day:mapped.day,start:range.start,end:range.end};
+        if(!state.slots.some(x=>sessionsConflict(candidate,x)))state.slots.push(mapped);
       }
       if(mode==='replace'&&incoming.degreeName)state.degreeName=incoming.degreeName;
     }
