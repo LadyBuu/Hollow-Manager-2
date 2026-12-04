@@ -22,14 +22,22 @@
       <div class="summary"><span>Scheduled hours</span><strong id="scheduledTotal">0h</strong></div>
       <div class="summary"><span>Weekly target</span><strong id="targetTotal">0h</strong></div>
       <div class="summary"><span>Unscheduled</span><strong id="remainingTotal">0h</strong></div>
+      <div class="summary"><span>Degree ECTS</span><strong id="ectsTotal">0</strong></div>
     </section>
     <div class="workspace">
       <aside class="sidebar">
         <section class="panel">
+          <label class="degree-name-label">Degree / course name<input id="degreeName" maxlength="100" placeholder="e.g. Bachelor of ..."></label>
           <div class="panel-heading"><div><p class="eyebrow">YOUR SUBJECTS</p><h2>Disciplines</h2></div><button id="addDisciplineBtn" class="button primary small">+ Add</button></div>
-          <label class="year-filter-label">Filter by year<select id="disciplineYearFilter" aria-label="Filter disciplines by year"><option value="all">All years</option></select></label>
+          <div class="filter-grid">
+            <label>Year<select id="disciplineYearFilter" aria-label="Filter disciplines by year"><option value="all">All years</option></select></label>
+            <label>Semester<select id="disciplineSemesterFilter" aria-label="Filter disciplines by semester"><option value="all">All semesters</option><option value="full-year">Full year</option><option value="semester-1">1st semester</option><option value="semester-2">2nd semester</option></select></label>
+            <label>Class type<select id="disciplineTypeFilter" aria-label="Filter disciplines by class type"><option value="all">Common and optional</option><option value="common">Common</option><option value="optional">Optional</option></select></label>
+          </div>
           <div id="disciplineList" class="discipline-list"></div>
-          <p class="hint">Set each discipline's weekly target, then place its sessions in the timetable.</p>
+          <p class="hint">Unassigned-year disciplines appear in every year filter. Degree totals include all years and selected disciplines.</p>
+        </section>
+        <section class="panel degree-overview"><div class="panel-heading"><div><p class="eyebrow">WHOLE DEGREE</p><h2>Year overview</h2></div></div><div id="degreeYearOverview"></div>
         </section>
         <section class="panel editor" id="disciplineEditor">
           <p class="eyebrow">DISCIPLINE DETAILS</p><h2 id="editorTitle">New discipline</h2>
