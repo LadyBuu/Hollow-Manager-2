@@ -24,6 +24,13 @@
   function visibleSlots(){const ids=new Set(visibleDisciplines().map(d=>d.id));return state.slots.filter(s=>ids.has(s.disciplineId))}
   function slotEnd(s){const [h,m]=s.start.split(':').map(Number);return h*60+m+s.duration*60}
   function overlaps(a,b){return a.day===b.day&&a.start<b.end&&b.start<a.end}
+  function sessionsConflict(a,b){
+    const da=discipline(a.disciplineId),db=discipline(b.disciplineId);
+    const sameYear=!da?.year||!db?.year||da.year===db.year;
+    const sa=da?.semester||'full-year',sb=db?.semester||'full-year';
+    const sameSemester=sa==='full-year'||sb==='full-year'||sa===sb;
+    return sameYear&&sameSemester&&overlaps(a,{day:b.day,...slotRange(b)});
+  }
   function slotRange(s){const [h,m]=s.start.split(':').map(Number);return {start:h*60+m,end:slotEnd(s)}}
   function escapeHtml(s){return String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
   function ectsFor(ds,semester){return ds.filter(d=>d.semester===semester).reduce((sum,d)=>sum+d.credits,0)}
@@ -89,7 +96,7 @@
   $('calendarSemester').addEventListener('change',e=>{calendarSemester=e.target.value;selectedDisciplineId=null;render();openDiscipline()});
   $('clearTimetableBtn').addEventListener('click',()=>{if(!state.slots.length)return;if(!confirm('Wipe every timetable session? Your disciplines and their settings will be kept.'))return;state.slots=[];editingSlotId=null;save()});
   $('timetable').addEventListener('click',e=>{const b=e.target.closest('[data-slot]');if(b){openSlot(b.dataset.slot);return}const cell=e.target.closest('[data-day][data-hour]');if(cell){const hour=String(cell.dataset.hour).padStart(2,'0'),minute=String(cell.dataset.minute||0).padStart(2,'0');openSlot(null,{day:Number(cell.dataset.day),start:hour+':'+minute})}});
-  $('slotForm').addEventListener('submit',e=>{e.preventDefault();const s={id:editingSlotId||uid('slot'),disciplineId:$('slotDiscipline').value,day:Number($('slotDay').value),start:$('slotStart').value,duration:number($('slotDuration').value)};if(!validTime(s.start)||s.duration<.5||s.duration>12||slotEnd(s)>1440||Number(s.start.split(':')[1])%30!==0){$('slotError').textContent='Use a start time on the hour or half-hour, and check the duration.';return}const range=slotRange(s),candidate={day:s.day,start:range.start,end:range.end};const conflict=state.slots.find(x=>x.id!==s.id&&overlaps(candidate,{day:x.day,...slotRange(x)}));if(conflict){$('slotError').textContent='This overlaps another session ('+discipline(conflict.disciplineId)?.name+').';return}const i=state.slots.findIndex(x=>x.id===s.id);if(i>=0)state.slots[i]=s;else state.slots.push(s);selectedDisciplineId=s.disciplineId;closeSlot();save()});
+  $('slotForm').addEventListener('submit',e=>{e.preventDefault();const s={id:editingSlotId||uid('slot'),disciplineId:$('slotDiscipline').value,day:Number($('slotDay').value),start:$('slotStart').value,duration:number($('slotDuration').value)};if(!validTime(s.start)||s.duration<.5||s.duration>12||slotEnd(s)>1440||Number(s.start.split(':')[1])%30!==0){$('slotError').textContent='Use a start time on the hour or half-hour, and check the duration.';return}const range=slotRange(s),candidate={...s,day:s.day,start:range.start,end:range.end};const conflict=state.slots.find(x=>x.id!==s.id&&sessionsConflict(candidate,x));if(conflict){$('slotError').textContent='This overlaps another session ('+discipline(conflict.disciplineId)?.name+').';return}const i=state.slots.findIndex(x=>x.id===s.id);if(i>=0)state.slots[i]=s;else state.slots.push(s);selectedDisciplineId=s.disciplineId;closeSlot();save()});
   $('deleteSlotBtn').addEventListener('click',()=>{if(!editingSlotId)return;state.slots=state.slots.filter(s=>s.id!==editingSlotId);closeSlot();save()});
   $('closeDialog').addEventListener('click',closeSlot);
   function downloadExport(data,filename){const blob=new Blob([JSON.stringify(data,null,2)],{type:'application/json'}),url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download=filename;a.click();URL.revokeObjectURL(url)}
