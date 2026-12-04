@@ -34,7 +34,8 @@
   function overlaps(a,b){return a.day===b.day&&a.start<b.end&&b.start<a.end}
   function sessionsConflict(a,b){
     const da=discipline(a.disciplineId),db=discipline(b.disciplineId);
-    const sameYear=!da?.year||!db?.year||da.year===db.year;
+    // Only compare sessions belonging to the same explicitly assigned year. Unassigned-year disciplines remain visible in every year view, but their sessions must not block year-specific schedules.
+    const sameYear=!!da&&!!db&&da.year===db.year;
     const sa=da?.semester||'full-year',sb=db?.semester||'full-year';
     const sameSemester=sa==='full-year'||sb==='full-year'||sa===sb;
     return sameYear&&sameSemester&&overlaps(a,{day:b.day,...slotRange(b)});
