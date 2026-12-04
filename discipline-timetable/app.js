@@ -6,7 +6,7 @@
   const THEME_KEY = 'discipline-timetable-theme-v1';
   const THEMES = ['dark','light','vaporwave','pastel','carnival','maximal','gits','stained-glass','stained-glass-dark','deco-nouveau','grotesque','illuminated','discowing','choc-cake','dada','ukiyo-e','brutalist','orchestrion','rococo','nautical-tile','dating-sim'];
   const $ = id => document.getElementById(id);
-  let state = loadState(), selectedDisciplineId = null, editingSlotId = null, pendingImport = null, calendarSemester = 'all', disciplineYearFilter = 'all', disciplineSemesterFilter = 'all', disciplineTypeFilter = 'all';
+  let state = loadState(), selectedDisciplineId = null, editingSlotId = null, pendingImport = null, calendarSemester = 'all', calendarYear = 'all', disciplineYearFilter = 'all', disciplineSemesterFilter = 'all', disciplineTypeFilter = 'all';
 
   function uid(prefix='id'){return prefix+'_'+Date.now().toString(36)+'_'+Math.random().toString(36).slice(2,8)}
   function number(v){return Number.isFinite(Number(v))?Number(v):0}
@@ -18,7 +18,13 @@
   function hours(n){return Number.isInteger(n)?n+'h':n.toFixed(1)+'h'}
   function discipline(id){return state.disciplines.find(d=>d.id===id)}
   function appliesToCalendar(d){return calendarSemester==='all'||d.semester==='full-year'||d.semester===calendarSemester}
-  function visibleDisciplines(){return state.disciplines.filter(appliesToCalendar)}
+  function visibleDisciplines(){return state.disciplines.filter(d=>appliesToCalendar(d)&&(calendarYear==='all'||d.year===null||String(d.year)===calendarYear))}
+  function renderCalendarYearFilter(){
+    const select=$('calendarYear'),years=[...new Set(state.disciplines.map(d=>d.year).filter(Number.isInteger))].sort((a,b)=>a-b);
+    select.innerHTML='<option value="all">All years overview</option>'+years.map(y=>'<option value="'+y+'">Year '+y+'</option>').join('');
+    if(calendarYear!=='all'&&!years.some(y=>String(y)===calendarYear))calendarYear='all';
+    select.value=calendarYear;
+  }
   function listedDisciplines(){return visibleDisciplines().filter(d=>(disciplineYearFilter==='all'||d.year===null||String(d.year)===disciplineYearFilter)&&(disciplineSemesterFilter==='all'||d.semester===disciplineSemesterFilter)&&(disciplineTypeFilter==='all'||d.classType===disciplineTypeFilter)).sort((a,b)=>a.name.localeCompare(b.name,undefined,{sensitivity:'base'}))}
   function renderYearFilter(){const select=$('disciplineYearFilter'),years=[...new Set(state.disciplines.map(d=>d.year).filter(y=>Number.isInteger(y)))].sort((a,b)=>a-b);select.innerHTML='<option value="all">All years</option>'+years.map(y=>'<option value="'+y+'">Year '+y+'</option>').join('');if(disciplineYearFilter!=='all'&&!years.some(y=>String(y)===disciplineYearFilter))disciplineYearFilter='all';select.value=disciplineYearFilter}
   function visibleSlots(){const ids=new Set(visibleDisciplines().map(d=>d.id));return state.slots.filter(s=>ids.has(s.disciplineId))}
@@ -46,6 +52,7 @@
   }
   function render(){
     renderYearFilter();
+    renderCalendarYearFilter();
     $('degreeName').value=state.degreeName||'';
     const allEcts=state.disciplines.reduce((sum,d)=>sum+d.credits,0);
     $('ectsTotal').textContent=fmtEcts(allEcts);
@@ -63,6 +70,8 @@
     if(selectedDisciplineId&&!discipline(selectedDisciplineId))selectedDisciplineId=null;
   }
   function renderTimetable(){
+    const yearCount=new Set(state.disciplines.map(d=>d.year).filter(Number.isInteger)).size;
+    if(calendarYear==='all'&&yearCount>1){$('timetable').innerHTML='<p class="hint year-overview-hint">The degree contains multiple year schedules. Choose a year above to view its weekly timetable. The year overview tracks completion and ECTS for every year.</p>';return;}
     const rows=Array.from({length:32},(_,i)=>i), days=DAYS.map(d=>'<th>'+d+'</th>').join('');
     const starts=new Map();
     for(const s of visibleSlots()){const mins=slotRange(s).start;const row=Math.max(0,Math.min(31,Math.floor((mins-420)/30)));if(!starts.has(s.day+'-'+row))starts.set(s.day+'-'+row,[]);starts.get(s.day+'-'+row).push(s)}
@@ -94,6 +103,7 @@
   $('deleteDisciplineBtn').addEventListener('click',()=>{const d=discipline(selectedDisciplineId);if(!d||!confirm('Delete '+d.name+' and all its timetable sessions?'))return;state.disciplines=state.disciplines.filter(x=>x.id!==d.id);state.slots=state.slots.filter(x=>x.disciplineId!==d.id);selectedDisciplineId=null;save();openDiscipline()});
   $('addSlotBtn').addEventListener('click',()=>openSlot());
   $('calendarSemester').addEventListener('change',e=>{calendarSemester=e.target.value;selectedDisciplineId=null;render();openDiscipline()});
+  $('calendarYear').addEventListener('change',e=>{calendarYear=e.target.value;selectedDisciplineId=null;render();openDiscipline()});
   $('clearTimetableBtn').addEventListener('click',()=>{if(!state.slots.length)return;if(!confirm('Wipe every timetable session? Your disciplines and their settings will be kept.'))return;state.slots=[];editingSlotId=null;save()});
   $('timetable').addEventListener('click',e=>{const b=e.target.closest('[data-slot]');if(b){openSlot(b.dataset.slot);return}const cell=e.target.closest('[data-day][data-hour]');if(cell){const hour=String(cell.dataset.hour).padStart(2,'0'),minute=String(cell.dataset.minute||0).padStart(2,'0');openSlot(null,{day:Number(cell.dataset.day),start:hour+':'+minute})}});
   $('slotForm').addEventListener('submit',e=>{e.preventDefault();const s={id:editingSlotId||uid('slot'),disciplineId:$('slotDiscipline').value,day:Number($('slotDay').value),start:$('slotStart').value,duration:number($('slotDuration').value)};if(!validTime(s.start)||s.duration<.5||s.duration>12||slotEnd(s)>1440||Number(s.start.split(':')[1])%30!==0){$('slotError').textContent='Use a start time on the hour or half-hour, and check the duration.';return}const range=slotRange(s),candidate={...s,day:s.day,start:range.start,end:range.end};const conflict=state.slots.find(x=>x.id!==s.id&&sessionsConflict(candidate,x));if(conflict){$('slotError').textContent='This overlaps another session ('+discipline(conflict.disciplineId)?.name+').';return}const i=state.slots.findIndex(x=>x.id===s.id);if(i>=0)state.slots[i]=s;else state.slots.push(s);selectedDisciplineId=s.disciplineId;closeSlot();save()});
@@ -102,7 +112,7 @@
   function downloadExport(data,filename){const blob=new Blob([JSON.stringify(data,null,2)],{type:'application/json'}),url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download=filename;a.click();URL.revokeObjectURL(url)}
   function exportDegree(){downloadExport({app:'discipline-timetable',version:1,exportScope:'degree',exportedAt:new Date().toISOString(),degreeName:state.degreeName,disciplines:state.disciplines,slots:state.slots},'degree-plan.json')}
   function exportCurrentTimetable(){
-    const year=disciplineYearFilter==='all'?null:Number(disciplineYearFilter),semester=calendarSemester;
+    const year=calendarYear==='all'?null:Number(calendarYear),semester=calendarSemester;
     const disciplines=state.disciplines.filter(d=>(year===null||d.year===null||d.year===year)&&(semester==='all'||d.semester==='full-year'||d.semester===semester));
     const ids=new Set(disciplines.map(d=>d.id)),slots=state.slots.filter(s=>ids.has(s.disciplineId));
     const label=[year===null?'all-years':'year-'+year,semester==='all'?'full-year':semester].join('-');
