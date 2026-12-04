@@ -6,12 +6,12 @@
   const THEME_KEY = 'discipline-timetable-theme-v1';
   const THEMES = ['dark','light','vaporwave','pastel','carnival','maximal','gits','stained-glass','stained-glass-dark','deco-nouveau','grotesque','illuminated','discowing','choc-cake','dada','ukiyo-e','brutalist','orchestrion','rococo','nautical-tile','dating-sim'];
   const $ = id => document.getElementById(id);
-  let state = loadState(), selectedDisciplineId = null, editingSlotId = null, pendingImport = null, calendarSemester = 'all', disciplineYearFilter = 'all';
+  let state = loadState(), selectedDisciplineId = null, editingSlotId = null, pendingImport = null, calendarSemester = 'all', disciplineYearFilter = 'all', disciplineSemesterFilter = 'all', disciplineTypeFilter = 'all';
 
   function uid(prefix='id'){return prefix+'_'+Date.now().toString(36)+'_'+Math.random().toString(36).slice(2,8)}
   function number(v){return Number.isFinite(Number(v))?Number(v):0}
-  function loadState(){try{const v=JSON.parse(localStorage.getItem(STORAGE_KEY));if(v&&Array.isArray(v.disciplines)&&Array.isArray(v.slots))return normalize(v)}catch(e){}return {version:1,disciplines:[],slots:[]}}
-  function normalize(v){return {version:1,disciplines:v.disciplines.filter(x=>x&&typeof x.name==='string').map(x=>({id:String(x.id||uid('disc')),name:x.name.trim(),weeklyHours:Math.max(0,number(x.weeklyHours)),color:COLORS.includes(x.color)?x.color:'lilac',semester:['semester-1','semester-2','full-year'].includes(x.semester)?x.semester:'full-year',classType:x.classType==='optional'?'optional':'common',credits:Math.max(0,number(x.credits)),year:Number.isInteger(Number(x.year))&&Number(x.year)>=1?Number(x.year):null})),slots:(v.slots||[]).filter(x=>x&&v.disciplines.some(d=>String(d.id)===String(x.disciplineId))).map(x=>({id:String(x.id||uid('slot')),disciplineId:String(x.disciplineId),day:Math.min(7,Math.max(1,number(x.day)||1)),start:validTime(x.start)?x.start:'09:00',duration:Math.min(12,Math.max(.5,number(x.duration)||1))}))}}
+  function loadState(){try{const v=JSON.parse(localStorage.getItem(STORAGE_KEY));if(v&&Array.isArray(v.disciplines)&&Array.isArray(v.slots))return normalize(v)}catch(e){}return {version:1,degreeName:'',disciplines:[],slots:[]}}
+  function normalize(v){return {version:1,degreeName:String(v.degreeName||''),disciplines:v.disciplines.filter(x=>x&&typeof x.name==='string').map(x=>({id:String(x.id||uid('disc')),name:x.name.trim(),weeklyHours:Math.max(0,number(x.weeklyHours)),color:COLORS.includes(x.color)?x.color:'lilac',semester:['semester-1','semester-2','full-year'].includes(x.semester)?x.semester:'full-year',classType:x.classType==='optional'?'optional':'common',credits:Math.max(0,number(x.credits)),year:Number.isInteger(Number(x.year))&&Number(x.year)>=1?Number(x.year):null})),slots:(v.slots||[]).filter(x=>x&&v.disciplines.some(d=>String(d.id)===String(x.disciplineId))).map(x=>({id:String(x.id||uid('slot')),disciplineId:String(x.disciplineId),day:Math.min(7,Math.max(1,number(x.day)||1)),start:validTime(x.start)?x.start:'09:00',duration:Math.min(12,Math.max(.5,number(x.duration)||1))}))}}
   function validTime(v){return /^([01]\d|2[0-3]):[0-5]\d$/.test(v||'')}
   function save(){localStorage.setItem(STORAGE_KEY,JSON.stringify(state));render()}
   function applyTheme(theme){const chosen=THEMES.includes(theme)?theme:'dark';document.body.dataset.theme=chosen;$('themeSelect').value=chosen;localStorage.setItem(THEME_KEY,chosen)}
@@ -19,15 +19,26 @@
   function discipline(id){return state.disciplines.find(d=>d.id===id)}
   function appliesToCalendar(d){return calendarSemester==='all'||d.semester==='full-year'||d.semester===calendarSemester}
   function visibleDisciplines(){return state.disciplines.filter(appliesToCalendar)}
-  function listedDisciplines(){return visibleDisciplines().filter(d=>disciplineYearFilter==='all'||String(d.year||'')===disciplineYearFilter).sort((a,b)=>a.name.localeCompare(b.name,undefined,{sensitivity:'base'}))}
+  function listedDisciplines(){return visibleDisciplines().filter(d=>(disciplineYearFilter==='all'||d.year===null||String(d.year)===disciplineYearFilter)&&(disciplineSemesterFilter==='all'||d.semester===disciplineSemesterFilter)&&(disciplineTypeFilter==='all'||d.classType===disciplineTypeFilter)).sort((a,b)=>a.name.localeCompare(b.name,undefined,{sensitivity:'base'}))}
   function renderYearFilter(){const select=$('disciplineYearFilter'),years=[...new Set(state.disciplines.map(d=>d.year).filter(y=>Number.isInteger(y)))].sort((a,b)=>a-b);select.innerHTML='<option value="all">All years</option>'+years.map(y=>'<option value="'+y+'">Year '+y+'</option>').join('');if(disciplineYearFilter!=='all'&&!years.some(y=>String(y)===disciplineYearFilter))disciplineYearFilter='all';select.value=disciplineYearFilter}
   function visibleSlots(){const ids=new Set(visibleDisciplines().map(d=>d.id));return state.slots.filter(s=>ids.has(s.disciplineId))}
   function slotEnd(s){const [h,m]=s.start.split(':').map(Number);return h*60+m+s.duration*60}
   function overlaps(a,b){return a.day===b.day&&a.start<b.end&&b.start<a.end}
   function slotRange(s){const [h,m]=s.start.split(':').map(Number);return {start:h*60+m,end:slotEnd(s)}}
   function escapeHtml(s){return String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
+  function renderDegreeOverview(){
+    const years=[...new Set(state.disciplines.map(d=>d.year).filter(Number.isInteger))].sort((a,b)=>a-b);
+    if(!years.length){$('degreeYearOverview').innerHTML='<p class="hint">Add disciplines and assign years to build the degree overview.</p>';return;}
+    $('degreeYearOverview').innerHTML=years.map(year=>{
+      const ds=state.disciplines.filter(d=>d.year===year),ects=ds.reduce((sum,d)=>sum+d.credits,0),target=ds.reduce((sum,d)=>sum+d.weeklyHours,0),scheduled=state.slots.filter(s=>ds.some(d=>d.id===s.disciplineId)).reduce((sum,s)=>sum+s.duration,0);
+      return '<div class="degree-year-row"><strong>Year '+year+'</strong><span>'+ds.length+' disciplines</span><span>'+ects.toLocaleString(undefined,{maximumFractionDigits:1)} ECTS</span><span>'+hours(scheduled)+' / '+hours(target)+' weekly</span></div>';
+    }).join('');
+  }
   function render(){
     renderYearFilter();
+    $('degreeName').value=state.degreeName||'';
+    $('ectsTotal').textContent=state.disciplines.reduce((sum,d)=>sum+d.credits,0).toLocaleString(undefined,{maximumFractionDigits:1});
+    renderDegreeOverview();
     const listed=listedDisciplines();
     $('disciplineCount').textContent=listed.length;
     const shownDisciplines=visibleDisciplines(),shownSlots=visibleSlots();
@@ -61,8 +72,11 @@
   function closeSlot(){$('slotDialog').close();editingSlotId=null}
   $('addDisciplineBtn').addEventListener('click',()=>{openDiscipline();$('disciplineEditor').scrollIntoView({behavior:'smooth',block:'start'});$('disciplineName').focus({preventScroll:true})});
   $('disciplineYearFilter').addEventListener('change',e=>{disciplineYearFilter=e.target.value;selectedDisciplineId=null;render();openDiscipline()});
+  $('disciplineSemesterFilter').addEventListener('change',e=>{disciplineSemesterFilter=e.target.value;render()});
+  $('disciplineTypeFilter').addEventListener('change',e=>{disciplineTypeFilter=e.target.value;render()});
+  $('degreeName').addEventListener('change',e=>{state.degreeName=e.target.value.trim();localStorage.setItem(STORAGE_KEY,JSON.stringify(state))});
   $('disciplineList').addEventListener('click',e=>{const b=e.target.closest('[data-discipline]');if(b)openDiscipline(b.dataset.discipline)});
-  $('disciplineForm').addEventListener('submit',e=>{e.preventDefault();const name=$('disciplineName').value.trim(),weeklyHours=number($('disciplineHours').value),yearValue=$('disciplineYear').value.trim(),year=yearValue?Number(yearValue):null,semester=$('disciplineSemester').value,classType=$('disciplineType').value,credits=Math.max(0,number($('disciplineCredits').value));if(!name||weeklyHours<0||weeklyHours>60||(year!==null&&(!Number.isInteger(year)||year<1)))return;let d=discipline(selectedDisciplineId);if(d)Object.assign(d,{name,weeklyHours,year,semester,classType,credits,color:$('disciplineColor').value});else{d={id:uid('disc'),name,weeklyHours,year,semester,classType,credits,color:$('disciplineColor').value};state.disciplines.push(d);selectedDisciplineId=d.id}if(disciplineYearFilter!=='all'&&String(d.year||'')!==disciplineYearFilter)disciplineYearFilter='all';save();openDiscipline(d.id)});
+  $('disciplineForm').addEventListener('submit',e=>{e.preventDefault();const name=$('disciplineName').value.trim(),weeklyHours=number($('disciplineHours').value),yearValue=$('disciplineYear').value.trim(),year=yearValue?Number(yearValue):null,semester=$('disciplineSemester').value,classType=$('disciplineType').value,credits=Math.max(0,number($('disciplineCredits').value));if(!name||weeklyHours<0||weeklyHours>60||(year!==null&&(!Number.isInteger(year)||year<1)))return;let d=discipline(selectedDisciplineId);if(d)Object.assign(d,{name,weeklyHours,year,semester,classType,credits,color:$('disciplineColor').value});else{d={id:uid('disc'),name,weeklyHours,year,semester,classType,credits,color:$('disciplineColor').value};state.disciplines.push(d);selectedDisciplineId=d.id}if(disciplineYearFilter!=='all'&&d.year!==null&&String(d.year)!==disciplineYearFilter)disciplineYearFilter='all';save();openDiscipline(d.id)});
   $('deleteDisciplineBtn').addEventListener('click',()=>{const d=discipline(selectedDisciplineId);if(!d||!confirm('Delete '+d.name+' and all its timetable sessions?'))return;state.disciplines=state.disciplines.filter(x=>x.id!==d.id);state.slots=state.slots.filter(x=>x.disciplineId!==d.id);selectedDisciplineId=null;save();openDiscipline()});
   $('addSlotBtn').addEventListener('click',()=>openSlot());
   $('calendarSemester').addEventListener('change',e=>{calendarSemester=e.target.value;selectedDisciplineId=null;render();openDiscipline()});
@@ -71,7 +85,7 @@
   $('slotForm').addEventListener('submit',e=>{e.preventDefault();const s={id:editingSlotId||uid('slot'),disciplineId:$('slotDiscipline').value,day:Number($('slotDay').value),start:$('slotStart').value,duration:number($('slotDuration').value)};if(!validTime(s.start)||s.duration<.5||s.duration>12||slotEnd(s)>1440||Number(s.start.split(':')[1])%30!==0){$('slotError').textContent='Use a start time on the hour or half-hour, and check the duration.';return}const range=slotRange(s),candidate={day:s.day,start:range.start,end:range.end};const conflict=state.slots.find(x=>x.id!==s.id&&overlaps(candidate,{day:x.day,...slotRange(x)}));if(conflict){$('slotError').textContent='This overlaps another session ('+discipline(conflict.disciplineId)?.name+').';return}const i=state.slots.findIndex(x=>x.id===s.id);if(i>=0)state.slots[i]=s;else state.slots.push(s);selectedDisciplineId=s.disciplineId;closeSlot();save()});
   $('deleteSlotBtn').addEventListener('click',()=>{if(!editingSlotId)return;state.slots=state.slots.filter(s=>s.id!==editingSlotId);closeSlot();save()});
   $('closeDialog').addEventListener('click',closeSlot);
-  $('exportBtn').addEventListener('click',()=>{const blob=new Blob([JSON.stringify({app:'discipline-timetable',version:1,exportedAt:new Date().toISOString(),disciplines:state.disciplines,slots:state.slots},null,2)],{type:'application/json'});const url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download='discipline-timetable.json';a.click();URL.revokeObjectURL(url)});
+  $('exportBtn').addEventListener('click',()=>{const blob=new Blob([JSON.stringify({app:'discipline-timetable',version:1,exportedAt:new Date().toISOString(),degreeName:state.degreeName,disciplines:state.disciplines,slots:state.slots},null,2)],{type:'application/json'});const url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download='discipline-timetable.json';a.click();URL.revokeObjectURL(url)});
   $('importBtn').addEventListener('click',()=>$('importFile').click());
   function parseCharacterSchedule(text){
     const lines=text.split(/\r?\n/);
@@ -98,7 +112,7 @@
     return {version:1,disciplines:Array.from(labels.values()),slots,_sourceLabel:character+' · week '+weekMatch[1]};
   }
   $('importFile').addEventListener('change',async e=>{const file=e.target.files[0];e.target.value='';if(!file)return;try{const text=await file.text();let importable;if(/\.txt$/i.test(file.name)||text.startsWith('Hollow Blades'))importable=parseCharacterSchedule(text);else{const parsed=JSON.parse(text);if(!parsed||!Array.isArray(parsed.disciplines)||!Array.isArray(parsed.slots))throw new Error('Import the Hollow Blades Character Schedule Export (.txt), or a timetable JSON backup.');importable=parsed;}pendingImport=normalize(importable);$('importDialog').showModal();if(importable._sourceLabel)alert('Converted '+importable._sourceLabel+'. Choose Replace or Add to import it.')}catch(err){alert('Could not import: '+err.message)}});
-  function importData(mode){if(!pendingImport)return;if(mode==='replace')state=pendingImport;else{const idMap={};for(const d of pendingImport.disciplines){let existing=state.disciplines.find(x=>x.name.toLowerCase()===d.name.toLowerCase());if(!existing){existing={...d,id:uid('disc')};state.disciplines.push(existing)}idMap[d.id]=existing.id}for(const s of pendingImport.slots){const mapped={...s,id:uid('slot'),disciplineId:idMap[s.disciplineId]};const range=slotRange(mapped),candidate={day:mapped.day,start:range.start,end:range.end};if(!state.slots.some(x=>overlaps(candidate,{day:x.day,...slotRange(x)})))state.slots.push(mapped)}}pendingImport=null;$('importDialog').close();save();openDiscipline()}
+  function importData(mode){if(!pendingImport)return;if(mode==='replace')state=pendingImport;else{const idMap={};for(const d of pendingImport.disciplines){let existing=state.disciplines.find(x=>x.name.toLowerCase()===d.name.toLowerCase());if(!existing){existing={...d,id:uid('disc')};state.disciplines.push(existing)}idMap[d.id]=existing.id}for(const s of pendingImport.slots){const mapped={...s,id:uid('slot'),disciplineId:idMap[s.disciplineId]};const range=slotRange(mapped),candidate={day:mapped.day,start:range.start,end:range.end};if(!state.slots.some(x=>overlaps(candidate,{day:x.day,...slotRange(x)})))state.slots.push(mapped)}}if(mode==='replace'&&pendingImport.degreeName)state.degreeName=pendingImport.degreeName;pendingImport=null;$('importDialog').close();save();openDiscipline()}
   $('replaceImport').addEventListener('click',()=>importData('replace'));$('mergeImport').addEventListener('click',()=>importData('merge'));$('closeImport').addEventListener('click',()=>{$('importDialog').close();pendingImport=null});
   $('themeSelect').addEventListener('change',e=>applyTheme(e.target.value));
   applyTheme(localStorage.getItem(THEME_KEY)||'dark');
