@@ -19,7 +19,7 @@ Open `index.html` in a browser. Data is saved in that browser's local storage, i
 - Export the selected timetable scope or the whole degree plan.
 - Import timetable/degree JSON exports and Hollow Blades character schedule text exports.
 
-## Important current limitations
+## Known limitations under audit
 
 The current implementation is under review. Until the issues in the repository [audit](../AUDIT.md) are fixed:
 
@@ -31,6 +31,18 @@ The current implementation is under review. Until the issues in the repository [
 - Storage errors are not consistently surfaced to the user, despite the automatic-save status text.
 
 These are known audit findings, not intended behaviour.
+
+## Regression tests
+
+The standalone timetable has a dedicated Node test file at `tests/discipline-timetable.test.js`. Phase 0 records the behavioural contract as TODO tests before the implementation is changed. The TODOs are deliberate: the current browser IIFE does not expose its scheduling and calculation rules as testable domain functions yet.
+
+Run the repository test suite with:
+
+```sh
+npm test
+```
+
+Phase 1 will extract the scheduling/domain logic into a dependency-free module and convert the TODO contract into executable tests. The browser UI will remain a thin consumer of that module.
 
 ## Data format
 
