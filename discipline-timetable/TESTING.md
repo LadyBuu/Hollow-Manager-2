@@ -1,0 +1,60 @@
+# Standalone Timetable — Test Strategy
+
+## Phase 0: baseline
+
+**Status:** regression contract added; executable domain coverage is pending extraction of the domain logic.
+
+The repository already uses Node's built-in test runner through `npm test`. Existing tests cover selected main-app behaviours (including IndexedDB, migrations, imports/exports and mutation flows), but the standalone timetable previously had no dedicated test file.
+
+Phase 0 adds `tests/discipline-timetable.test.js`. Its TODO cases are the acceptance contract for the rebuild. They are intentionally marked TODO rather than written as brittle checks against private functions inside the current browser IIFE.
+
+### Baseline limitations
+
+- The timetable currently wraps all state, calculations, validation, import and DOM rendering in one immediately invoked browser function.
+- Its scheduling rules are not exported as pure functions, so Node cannot test them without a DOM harness or a refactor.
+- Static inspection confirms several known defects documented in [the repository audit](../AUDIT.md).
+- This phase does not change application behaviour or migrate stored data.
+
+### Required baseline checks
+
+Before Phase 1 changes the implementation:
+
+1. Run `npm test` on the repository's normal Node environment and record the pass/fail/TODO totals.
+2. Open `discipline-timetable/index.html` in a clean browser profile and confirm the page boots without console errors.
+3. Exercise an existing local-storage backup before testing destructive import/replace paths.
+4. Record the current behaviour for semester totals, same-time sessions in different semesters, same-cell sessions, out-of-grid times, autosave refresh, and storage write failure.
+5. Keep the existing standalone storage key and version unchanged unless a migration is explicitly designed and tested.
+
+A browser-only baseline cannot be honestly claimed from static source inspection. Record actual browser and test-run results when performed; do not infer them from code review.
+
+## Phase 1: domain module and executable tests
+
+Extract pure functions into a dependency-free module, separate from DOM and browser storage. At minimum, the module should own:
+
+- state normalisation and validation;
+- year/semester schedule-context rules;
+- overlap detection;
+- per-discipline and per-semester hour totals;
+- year and degree ECTS totals;
+- progress/completion calculations;
+- import scope selection and stable identity mapping.
+
+Convert every TODO in `tests/discipline-timetable.test.js` into an executable test against that module. Tests should use small explicit fixtures covering multiple years, both semesters, full-year and unassigned-year disciplines, duplicate names, overlapping and adjacent sessions, and import scopes.
+
+## Phase 2: browser integration checks
+
+After the domain suite passes, verify browser-specific behaviour separately:
+
+- editor open/close and focus stability;
+- dependent UI refresh after autosave;
+- guarded local-storage failures;
+- timetable rendering for all valid session times;
+- import preview and replace/merge outcomes;
+- export/import round trips;
+- responsive layout at desktop and mobile widths.
+
+Use a browser automation dependency only if the repository's existing tooling supports it or the added maintenance cost is justified. Do not introduce a large test framework merely to test a small standalone page.
+
+## Acceptance rule
+
+A fix is not complete because the page looks right once. Each corrected domain rule must have a regression test, and each browser-specific interaction must have a reproducible manual or automated verification note.
