@@ -18,7 +18,7 @@
     }catch(error){return {ok:false,error};}
   }
   function prepareImport(current,incoming,mode,makeId,conflicts){
-    const next=clone(current), report={addedDisciplines:0,matchedDisciplines:0,addedSessions:0,skippedSessions:0,removedSessions:0,conflicts:[]};
+    const next=clone(current), report={addedDisciplines:0,updatedDisciplines:0,matchedDisciplines:0,addedSessions:0,skippedSessions:0,removedSessions:0,conflicts:[]};
     const scope=incoming.exportScope==='timetable'?'timetable':'degree';
     if(mode==='replace'&&scope==='degree'){
       const replacement={version:1,degreeName:incoming.degreeName||'',disciplines:clone(incoming.disciplines),slots:clone(incoming.slots)};
@@ -29,7 +29,7 @@
       let target=source.id?next.disciplines.find(d=>d.id===source.id):null;
       if(target){
         report.matchedDisciplines++;
-        if(mode==='replace')Object.assign(target,clone(source));
+        if(mode==='replace'){Object.assign(target,clone(source));report.updatedDisciplines++;}
         idMap[source.id]=target.id;
       }else{
         const added={...clone(source),id:makeId('disc')};
