@@ -2,7 +2,7 @@
 (function(root){
   'use strict';
   function minutes(time){
-    if(typeof time!=='string'||!/^([01]\\d|2[0-3]):[0-5]\\d$/.test(time)) return NaN;
+    if(typeof time!=='string'||!/^([01]\d|2[0-3]):[0-5]\d$/.test(time)) return NaN;
     const [h,m]=time.split(':').map(Number); return h*60+m;
   }
   function slotRange(slot){
