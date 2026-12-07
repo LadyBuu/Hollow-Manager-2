@@ -22,7 +22,7 @@ const cachedPaths = [...shellBlock[1].matchAll(/["']\.\/([^"']+)["']/g)].map(mat
 const treeFiles = new Set((function walk(directory, prefix = '') {
     return fs.readdirSync(directory, { withFileTypes: true }).flatMap(entry => {
         const relative = path.posix.join(prefix, entry.name);
-        return entry.isDirectory() ? walk(path.join(directory, entry.name), relative) : [relative];
+        return entry.isDirectory() ? [relative, ...walk(path.join(directory, entry.name), relative)] : [relative];
     });
 })(ROOT));
 
