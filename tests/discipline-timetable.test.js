@@ -168,3 +168,13 @@ test('standalone HTML loads domain, persistence and app in dependency order',()=
   assert.ok(domain>=0&&persistence>domain&&app>persistence);
   assert.match(html,/id="storageStatus"/);assert.match(html,/id="importPreview"/);assert.match(html,/id="characterSemester" required/);
 });
+
+
+test('initialises EMPTY_STATE before the first loadState call',()=>{
+ const source=fs.readFileSync(path.join(__dirname,'../discipline-timetable/app.js'),'utf8');
+ const declaration=source.indexOf('const EMPTY_STATE=');
+ const stateInitialisation=source.indexOf('let state = loadState()');
+ assert.ok(declaration>=0,'EMPTY_STATE declaration exists');
+ assert.ok(stateInitialisation>=0,'initial state is loaded');
+ assert.ok(declaration<stateInitialisation,'EMPTY_STATE must be initialised before loadState is invoked');
+});
