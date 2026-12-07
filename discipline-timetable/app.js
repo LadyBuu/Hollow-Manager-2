@@ -4,13 +4,16 @@
   const COLORS = ['lilac','blue','mint','peach','rose','yellow'];
   const STORAGE_KEY = 'discipline-timetable-v1';
   const THEME_KEY = 'discipline-timetable-theme-v1';
+  const VIEW_KEY = 'discipline-timetable-view-v1';
   const THEMES = ['dark','light','vaporwave','pastel','carnival','maximal','gits','stained-glass','stained-glass-dark','deco-nouveau','grotesque','illuminated','discowing','choc-cake','dada','ukiyo-e','brutalist','orchestrion','rococo','nautical-tile','dating-sim'];
   const $ = id => document.getElementById(id);
   const EMPTY_STATE={version:1,degreeName:'',disciplines:[],slots:[]};
   // Keep a permanent reference because the editor is moved between list entries.
   const disciplineEditorElement = $('disciplineEditor');
-  let state = loadState(), selectedDisciplineId = null, editingSlotId = null, pendingImport = null, calendarSemester = 'all', calendarYear = 'all', disciplineYearFilter = 'all', disciplineSemesterFilter = 'all', disciplineTypeFilter = 'all';
+  let state = loadState(), selectedDisciplineId = null, editingSlotId = null, pendingImport = null, calendarView = loadCalendarView(), calendarSemester = calendarView.semester, calendarYear = calendarView.year, disciplineYearFilter = 'all', disciplineSemesterFilter = 'all', disciplineTypeFilter = 'all';
 
+  function loadCalendarView(){try{const saved=JSON.parse(localStorage.getItem(VIEW_KEY)||'{}');return {year:typeof saved.year==='string'?saved.year:'all',semester:['all','semester-1','semester-2'].includes(saved.semester)?saved.semester:'all'};}catch(e){return {year:'all',semester:'all'};}}
+  function saveCalendarView(){try{localStorage.setItem(VIEW_KEY,JSON.stringify({year:calendarYear,semester:calendarSemester}));}catch(e){setStorageStatus('Your timetable is saved, but the selected year and semester could not be remembered.',true);}}
   function uid(prefix='id'){return prefix+'_'+Date.now().toString(36)+'_'+Math.random().toString(36).slice(2,8)}
   function number(v){return Number.isFinite(Number(v))?Number(v):0}
   function setStorageStatus(message,error=false){const el=$('storageStatus');if(el){el.textContent=message;el.dataset.state=error?'error':'ok';}}
@@ -28,7 +31,7 @@
   function renderCalendarYearFilter(){
     const select=$('calendarYear'),years=[...new Set(state.disciplines.map(d=>d.year).filter(Number.isInteger))].sort((a,b)=>a-b);
     select.innerHTML='<option value="all">All years overview</option>'+years.map(y=>'<option value="'+y+'">Year '+y+'</option>').join('');
-    if(calendarYear!=='all'&&!years.some(y=>String(y)===calendarYear))calendarYear='all';
+    if(calendarYear!=='all'&&!years.some(y=>String(y)===calendarYear)){calendarYear='all';saveCalendarView();}
     select.value=calendarYear;
   }
   function listedDisciplines(){return visibleDisciplines().filter(d=>(disciplineYearFilter==='all'||d.year===null||String(d.year)===disciplineYearFilter)&&(disciplineSemesterFilter==='all'||d.semester===disciplineSemesterFilter)&&(disciplineTypeFilter==='all'||d.classType===disciplineTypeFilter)).sort((a,b)=>a.name.localeCompare(b.name,undefined,{sensitivity:'base'}))}
@@ -153,8 +156,8 @@
   $('disciplineForm').addEventListener('submit',e=>{e.preventDefault();autosaveDiscipline()});
   $('deleteDisciplineBtn').addEventListener('click',()=>{const d=discipline(selectedDisciplineId);if(!d||!confirm('Delete '+d.name+' and all its timetable sessions?'))return;state.disciplines=state.disciplines.filter(x=>x.id!==d.id);state.slots=state.slots.filter(x=>x.disciplineId!==d.id);selectedDisciplineId=null;save();disciplineEditorElement.hidden=true;render()});
   $('addSlotBtn').addEventListener('click',()=>openSlot());
-  $('calendarSemester').addEventListener('change',e=>{calendarSemester=e.target.value;selectedDisciplineId=null;disciplineEditorElement.hidden=true;render()});
-  $('calendarYear').addEventListener('change',e=>{calendarYear=e.target.value;selectedDisciplineId=null;disciplineEditorElement.hidden=true;render()});
+  $('calendarSemester').addEventListener('change',e=>{calendarSemester=e.target.value;saveCalendarView();selectedDisciplineId=null;disciplineEditorElement.hidden=true;render()});
+  $('calendarYear').addEventListener('change',e=>{calendarYear=e.target.value;saveCalendarView();selectedDisciplineId=null;disciplineEditorElement.hidden=true;render()});
   $('clearTimetableBtn').addEventListener('click',()=>{if(!state.slots.length)return;if(!confirm('Wipe every timetable session? Your disciplines and their settings will be kept.'))return;state.slots=[];editingSlotId=null;save()});
   $('timetable').addEventListener('click',e=>{const b=e.target.closest('[data-slot]');if(b){openSlot(b.dataset.slot);return}const cell=e.target.closest('[data-day][data-hour]');if(cell){const hour=String(cell.dataset.hour).padStart(2,'0'),minute=String(cell.dataset.minute||0).padStart(2,'0');openSlot(null,{day:Number(cell.dataset.day),start:hour+':'+minute})}});
   $('slotForm').addEventListener('submit',e=>{e.preventDefault();const s={id:editingSlotId||uid('slot'),disciplineId:$('slotDiscipline').value,day:Number($('slotDay').value),start:$('slotStart').value,duration:number($('slotDuration').value)};const validation=TimetableDomain.validateSlot(s);if(!validation.valid){$('slotError').textContent=validation.reason==='outside-display-range'?'Sessions must fit between 07:00 and 23:00.':'Use a valid day, a half-hour start, and a duration between 0.5 and 12 hours.';return}const conflict=state.slots.find(x=>x.id!==s.id&&sessionsConflict(s,x));if(conflict){$('slotError').textContent='This overlaps another session ('+discipline(conflict.disciplineId)?.name+').';return}const i=state.slots.findIndex(x=>x.id===s.id);if(i>=0)state.slots[i]=s;else state.slots.push(s);selectedDisciplineId=s.disciplineId;closeSlot();save()});
