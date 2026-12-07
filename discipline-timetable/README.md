@@ -34,7 +34,7 @@ The shared rules live in `domain.js` and are used by both the browser app and No
 
 ## Persistence and imports
 
-`persistence.js` centralises guarded local-storage reads/writes and import planning. Writes are read back before being reported as successful. A failed write leaves the current in-memory plan intact and displays a warning; the existing Export whole degree control remains available as a recovery route. The storage key and data version remain `discipline-timetable-v1` / version 1, so existing plans are not migrated or rewritten into a new schema.
+`persistence.js` centralises guarded local-storage reads/writes and import planning. Writes are read back before being reported as successful. A failed write leaves the current in-memory plan intact and displays a warning; the existing Export whole degree control remains available as a recovery route. The storage key and data version remain `discipline-timetable-v1` / version 1, so existing plans are not migrated or rewritten into a new schema. Unknown, zero and malformed schema versions are rejected rather than silently normalised.
 
 Imports are prepared against a cloned candidate state. Degree Replace replaces the whole plan; timetable Replace removes sessions only from the exported year/semester scope while preserving other years and semesters. Merge/replace matching uses stable discipline IDs, not names, so distinct same-name disciplines remain distinct. The result reports added, updated, matched, removed and conflict-skipped records. The candidate is persisted and verified before it replaces the live in-memory state.
 
@@ -42,7 +42,7 @@ Hollow Blades character schedule text has no academic year or semester metadata.
 
 ## Regression tests
 
-The standalone timetable has a dedicated Node test file at `tests/discipline-timetable.test.js`. Domain and persistence/import helper tests run with the repository's built-in Node test runner. The final Phase 2 GitHub Actions run passed: 73 total tests, 65 passed, 0 failed and 8 TODO. Browser-only behaviour still requires a real browser check.
+The standalone timetable has a dedicated Node test file at `tests/discipline-timetable.test.js`. Domain and persistence/import helper tests run with the repository's built-in Node test runner. The final Phase 2 GitHub Actions run passed: 76 total tests, 68 passed, 0 failed and 8 TODO. Browser-only behaviour still requires a real browser check.
 
 Run the repository test suite with:
 
