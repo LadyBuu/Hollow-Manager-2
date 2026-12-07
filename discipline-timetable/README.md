@@ -37,7 +37,7 @@ The shared rules live in `domain.js` and are used by both the browser app and No
 
 ## Regression tests
 
-The standalone timetable has a dedicated Node test file at `tests/discipline-timetable.test.js`. Phase 0 records the behavioural contract as TODO tests before the implementation is changed. The TODOs are deliberate: the current browser IIFE does not expose its scheduling and calculation rules as testable domain functions yet.
+The standalone timetable has a dedicated Node test file at `tests/discipline-timetable.test.js`. The first 10 domain regression tests now run against the shared `domain.js` module. The latest GitHub Actions run passed: 70 total tests, 58 passed, 0 failed and 12 TODO. Remaining TODO cases cover browser interactions, storage failure handling and import/export.
 
 Run the repository test suite with:
 
