@@ -328,3 +328,6 @@ Remaining browser-level work: visually verify editor focus restoration, import d
 
 
 Phase 2 verification update: GitHub Actions passed on the final Phase 2 code commit (`7328e02d06a5830d66331b57ea7449fb10ad1ce2`) on 2026-12-07. The regression suite reported 73 tests, 65 passed, 0 failed and 8 TODO. This covers the pure domain and persistence/import helper tests. It does not substitute for browser verification; the eight remaining TODO cases are browser-facing checks, including timetable rendering, editor focus, startup state, character import mapping and end-to-end export/import.
+
+
+Final Phase 2 verification: GitHub Actions passed on commit `5b4d3c6d0ec5ee4d1206c2a9193339f168f51da4` on 2026-12-07. The suite reported 76 tests, 68 passed, 0 failed and 8 TODO. Static smoke tests now parse the browser scripts and verify standalone script dependency order. Version 1 remains the active data schema; unknown, zero and malformed versions are rejected. No schema migration was needed because the stored format and key were preserved.
