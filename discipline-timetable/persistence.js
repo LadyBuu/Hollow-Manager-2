@@ -1,6 +1,7 @@
 (function(root){
   'use strict';
   function clone(value){return JSON.parse(JSON.stringify(value));}
+  function assertSupportedVersion(value){const version=Number(value&&value.version||1);if(!Number.isInteger(version)||version!==1)throw new Error('Unsupported timetable data version: '+version);return value;}
   function read(storage,key,fallback,normalize){
     try{
       const raw=storage.getItem(key);
@@ -63,7 +64,7 @@
     if(mode==='replace'&&incoming.degreeName)next.degreeName=incoming.degreeName;
     return {state:next,report};
   }
-  const api={read,write,prepareImport,clone};
+  const api={read,write,prepareImport,clone,assertSupportedVersion};
   if(typeof module!=='undefined'&&module.exports)module.exports=api;
   root.TimetableStorage=api;
 })(typeof globalThis!=='undefined'?globalThis:this);
