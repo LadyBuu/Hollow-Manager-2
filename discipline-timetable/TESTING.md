@@ -2,7 +2,7 @@
 
 ## Phase 0: baseline
 
-**Status:** domain module extracted; 10 executable regression tests added; 12 browser/persistence/import tests remain TODO.
+**Status:** domain module extracted; 10 executable timetable regression tests pass; 12 browser/persistence/import tests remain TODO. GitHub Actions completed successfully on 2026-12-07: 70 total tests, 58 passed, 0 failed, 12 TODO.
 
 The repository already uses Node's built-in test runner through `npm test`. Existing tests cover selected main-app behaviours (including IndexedDB, migrations, imports/exports and mutation flows), but the standalone timetable previously had no dedicated test file.
 
@@ -25,7 +25,7 @@ Before Phase 1 changes the implementation:
 4. Record the current behaviour for semester totals, same-time sessions in different semesters, same-cell sessions, out-of-grid times, autosave refresh, and storage write failure.
 5. Keep the existing standalone storage key and version unchanged unless a migration is explicitly designed and tested.
 
-A browser-only baseline cannot be honestly claimed from static source inspection. Record actual browser and test-run results when performed; do not infer them from code review.
+A browser-only baseline cannot be honestly claimed from static source inspection. The automated Node baseline has now been run in GitHub Actions: 70 total tests, 58 passed, 0 failed, 12 TODO. Browser interaction checks remain outstanding.
 
 ## Phase 1: domain module and executable tests
 
