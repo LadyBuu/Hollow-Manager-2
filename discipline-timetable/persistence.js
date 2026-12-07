@@ -21,8 +21,14 @@
     const next=clone(current), report={addedDisciplines:0,updatedDisciplines:0,matchedDisciplines:0,addedSessions:0,skippedSessions:0,removedSessions:0,conflicts:[]};
     const scope=incoming.exportScope==='timetable'?'timetable':'degree';
     if(mode==='replace'&&scope==='degree'){
-      const replacement={version:1,degreeName:incoming.degreeName||'',disciplines:clone(incoming.disciplines),slots:clone(incoming.slots)};
-      return {state:replacement,report:{...report,addedDisciplines:replacement.disciplines.length,addedSessions:replacement.slots.length,removedSessions:current.slots.length}};
+      const replacement={version:1,degreeName:incoming.degreeName||'',disciplines:clone(incoming.disciplines),slots:[]};
+      for(const source of incoming.slots){
+        const conflict=replacement.slots.find(existing=>conflicts(source,existing,replacement.disciplines));
+        if(conflict){report.skippedSessions++;report.conflicts.push({incoming:clone(source),existing:conflict,reason:'overlap'});}
+        else{replacement.slots.push(clone(source));report.addedSessions++;}
+      }
+      report.addedDisciplines=replacement.disciplines.length;report.removedSessions=current.slots.length;
+      return {state:replacement,report};
     }
     const idMap={};
     for(const source of incoming.disciplines){
