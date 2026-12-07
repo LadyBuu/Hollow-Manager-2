@@ -6,13 +6,13 @@
   const THEME_KEY = 'discipline-timetable-theme-v1';
   const THEMES = ['dark','light','vaporwave','pastel','carnival','maximal','gits','stained-glass','stained-glass-dark','deco-nouveau','grotesque','illuminated','discowing','choc-cake','dada','ukiyo-e','brutalist','orchestrion','rococo','nautical-tile','dating-sim'];
   const $ = id => document.getElementById(id);
+  const EMPTY_STATE={version:1,degreeName:'',disciplines:[],slots:[]};
   // Keep a permanent reference because the editor is moved between list entries.
   const disciplineEditorElement = $('disciplineEditor');
   let state = loadState(), selectedDisciplineId = null, editingSlotId = null, pendingImport = null, calendarSemester = 'all', calendarYear = 'all', disciplineYearFilter = 'all', disciplineSemesterFilter = 'all', disciplineTypeFilter = 'all';
 
   function uid(prefix='id'){return prefix+'_'+Date.now().toString(36)+'_'+Math.random().toString(36).slice(2,8)}
   function number(v){return Number.isFinite(Number(v))?Number(v):0}
-  const EMPTY_STATE={version:1,degreeName:'',disciplines:[],slots:[]};
   function setStorageStatus(message,error=false){const el=$('storageStatus');if(el){el.textContent=message;el.dataset.state=error?'error':'ok';}}
   function getStorage(){try{return window.localStorage}catch(e){return null}}
   function persistState(next=state){const result=TimetableStorage.write(getStorage(),STORAGE_KEY,next);setStorageStatus(result.ok?'Saved in this browser':'Could not save. Your changes remain in memory. Export a backup before leaving this page.',!result.ok);return result.ok}
