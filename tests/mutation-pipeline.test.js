@@ -243,3 +243,38 @@ test('queued mutations execute serially and preserve both updates', async functi
     assert.equal(harness.state.data.counter, 2);
     assert.equal(harness.state.saves, 2);
 });
+
+test('saveData returning false rolls back and never emits a success notification', async function() {
+    const harness = createPipelineHarness({
+        data: { counter: 3, records: [] },
+        save: function() { harness.state.saves++; return false; }
+    });
+    const result = await harness.pipeline.performMutation({
+        validate: valid,
+        mutate: function(data) { data.counter = 4; },
+        successMessage: 'Must not be shown',
+        skipLog: true
+    });
+    assert.equal(result.success, false);
+    assert.equal(harness.state.data.counter, 3);
+    assert.equal(harness.state.notifications.some(n => n.type === 'success'), false);
+    assert.equal(harness.state.notifications.at(-1).type, 'error');
+});
+
+test('post-save callback failure does not roll back already-persisted data', async function() {
+    const harness = createPipelineHarness();
+    let failureStage = null;
+    const result = await harness.pipeline.performMutation({
+        validate: valid,
+        mutate: function(data) { data.counter = 9; return 'saved-result'; },
+        onSuccess: function() { throw new Error('render callback failed'); },
+        onFailure: function(error, stage) { failureStage = stage; },
+        successMessage: 'Saved',
+        skipLog: true
+    });
+    assert.equal(result.success, true);
+    assert.equal(harness.state.data.counter, 9);
+    assert.equal(harness.state.saves, 1);
+    assert.equal(failureStage, null);
+    assert.equal(harness.state.notifications.some(n => n.type === 'success'), true);
+});
