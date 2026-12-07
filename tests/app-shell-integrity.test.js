@@ -11,14 +11,14 @@ const normalise = value => value.replace(/^\.\//, '').replace(/\/$/, '');
 const html = read('index.html');
 const serviceWorker = read('service-worker.js');
 const bootstrap = read('js/core/bootstrap.js');
-const scripts = [...html.matchAll(/<script\\b([^>]*)src=["']([^"']+)["']([^>]*)>/gi)]
-    .filter(match => !/^https?:|^\\/\\//i.test(match[2]));
+const scripts = [...html.matchAll(/<script\b([^>]*)src=["']([^"']+)["']([^>]*)>/gi)]
+    .filter(match => !/^https?:|^\/\//i.test(match[2]));
 const scriptPaths = scripts.map(match => match[2]);
-const stylesheetPaths = [...html.matchAll(/<link\\b([^>]*)href=["']([^"']+\\.css(?:\\?[^"']*)?)["'][^>]*>/gi)]
-    .map(match => match[2]).filter(value => !/^https?:|^\\/\\//i.test(value));
-const shellBlock = serviceWorker.match(/var SHELL_FILES\\s*=\\s*\\[([\\s\\S]*?)\\];/);
+const stylesheetPaths = [...html.matchAll(/<link\b([^>]*)href=["']([^"']+\.css(?:\?[^"']*)?)["'][^>]*>/gi)]
+    .map(match => match[2]).filter(value => !/^https?:|^\/\//i.test(value));
+const shellBlock = serviceWorker.match(/var SHELL_FILES\s*=\s*\[([\s\S]*?)\];/);
 assert.ok(shellBlock, 'service worker must declare SHELL_FILES');
-const cachedPaths = [...shellBlock[1].matchAll(/["']\\.\\/([^"']+)["']/g)].map(match => match[1]);
+const cachedPaths = [...shellBlock[1].matchAll(/["']\.\/([^"']+)["']/g)].map(match => match[1]);
 const treeFiles = new Set((function walk(directory, prefix = '') {
     return fs.readdirSync(directory, { withFileTypes: true }).flatMap(entry => {
         const relative = path.posix.join(prefix, entry.name);
@@ -68,12 +68,12 @@ test('main-app critical script dependencies retain their required order', () => 
         assert.ok(indexOf(before) >= 0, before + ' is loaded');
         assert.ok(indexOf(after) > indexOf(before), before + ' must load before ' + after);
     }
-    assert.ok(scripts.every(match => !/\\b(?:async|defer)\\b/i.test(match[1] + match[3])),
+    assert.ok(scripts.every(match => !/\b(?:async|defer)\b/i.test(match[1] + match[3])),
         'classic dependency scripts must remain synchronous');
 });
 
 test('every bootstrap-required module is loaded before bootstrap', () => {
-    const required = [...bootstrap.matchAll(/name:\\s*['"]([^'"]+)['"][\\s\\S]*?file:\\s*['"]([^'"]+)['"]/g)];
+    const required = [...bootstrap.matchAll(/name:\s*['"]([^'"]+)['"][\s\S]*?file:\s*['"]([^'"]+)['"]/g)];
     assert.ok(required.length >= 7, 'bootstrap dependency contract should be discoverable');
     const beforeBootstrap = scriptPaths.slice(0, scriptPaths.indexOf('js/core/bootstrap.js'));
     for (const match of required) {
@@ -81,6 +81,6 @@ test('every bootstrap-required module is loaded before bootstrap', () => {
         assert.ok(beforeBootstrap.some(asset => asset.endsWith('/' + file)),
             match[1] + ' (' + file + ') must load before bootstrap');
     }
-    assert.match(bootstrap, /function checkLoadOrder\\(\\)/);
-    assert.match(bootstrap, /dispatchFailure\\(/);
+    assert.match(bootstrap, /function checkLoadOrder\(\)/);
+    assert.match(bootstrap, /dispatchFailure\(/);
 });
