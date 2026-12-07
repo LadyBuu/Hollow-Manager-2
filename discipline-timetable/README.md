@@ -21,7 +21,6 @@ Open `index.html` in a browser. Data is saved in that browser's local storage, i
 
 ## Known limitations
 
-
 The domain and persistence logic is covered by Node tests, but these browser-level issues remain open and are tracked in the repository [audit](../AUDIT.md):
 
 - The fixed 07:00–23:00 grid can still misrepresent legacy/imported sessions outside its supported range.
