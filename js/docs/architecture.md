@@ -1,4 +1,6 @@
-# HollowBlades Architecture - Updated Documentation
+# Hollow Manager 2 — Architecture Overview
+
+> This is a conceptual overview, not the authoritative script-load list. The live order is documented in [BOOT_SEQUENCE.md](BOOT_SEQUENCE.md) and verified by `tests/app-shell-integrity.test.js`. The standalone Discipline Timetable and Word Hoard are separate utilities with their own entry points and persistence.
 
 ## Overview
 
