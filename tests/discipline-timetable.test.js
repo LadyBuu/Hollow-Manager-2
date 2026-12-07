@@ -154,7 +154,7 @@ test('degree replacement reports internal schedule conflicts instead of importin
 
 test('rejects unknown timetable data versions instead of silently normalising them',()=>{
   assert.equal(P.assertSupportedVersion({version:1}).version,1);
-  assert.throws(()=>P.assertSupportedVersion({version:2}),/Unsupported timetable data version/);
+  assert.throws(()=>P.assertSupportedVersion({version:2}),/Unsupported timetable data version/);assert.throws(()=>P.assertSupportedVersion({version:0}),/Unsupported timetable data version/);
 });
 
 test('standalone browser controller and persistence module parse as JavaScript',()=>{
