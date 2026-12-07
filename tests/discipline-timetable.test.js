@@ -38,13 +38,13 @@ test('includes full-year disciplines in both semester progress views without dou
   const s2=D.semesterStats(disciplines,slots,{year:1,semester:'semester-2'});
   assert.ok(s1.disciplines.some(d=>d.id==='c'));
   assert.ok(s2.disciplines.some(d=>d.id==='c'));
-  assert.deepEqual(D.ectsTotals(disciplines.filter(d=>d.year===1)),{semester1:6,semester2:6,fullYear:12,total:24});
+  assert.deepEqual(D.ectsTotals(disciplines.filter(d=>d.year===1)),{semester1:6,semester2:6,fullYear:12,total:24});\n  const year=D.yearOverview(disciplines,slots).years.find(row=>row.year===1);\n  assert.equal(year.ects.semester1Total,18); // S1 disciplines plus full-year disciplines\n  assert.equal(year.ects.semester2Total,18); // S2 disciplines plus full-year disciplines\n  assert.equal(year.ects.total,24); // full-year credits counted once in the degree total
 });
 
 test('shows unassigned-year disciplines and credits in a clearly labelled overview group',()=>{
   const overview=D.yearOverview(disciplines,slots);
   assert.equal(overview.unassigned.disciplines,1);
-  assert.equal(overview.unassigned.ects.total,3);
+  assert.equal(overview.unassigned.ects.total,3);\n  assert.equal(overview.unassigned.ects.semester1Total,3);\n  assert.equal(overview.unassigned.ects.semester2Total,0);
   assert.deepEqual(overview.years.map(x=>x.year),[1,2]);
 });
 
