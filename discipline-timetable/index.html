@@ -15,6 +15,7 @@
       <button id="exportTimetableBtn" class="button secondary">Export timetable</button>
       <button id="exportDegreeBtn" class="button secondary">Export whole degree</button>
       <button id="importBtn" class="button secondary">Import</button>
+      <span id="storageStatus" class="hint" role="status" aria-live="polite">Checking browser storage…</span>
       <input id="importFile" type="file" accept=".json,.txt,application/json,text/plain" hidden>
     </div>
   </header>
@@ -73,10 +74,11 @@
     </form>
   </dialog>
   <dialog id="importDialog">
-    <form method="dialog"><div class="dialog-heading"><div><p class="eyebrow">IMPORT SCHEDULE</p><h2>What should happen to this data?</h2></div><button type="button" id="closeImport" class="icon-button">×</button></div><p class="hint">For a degree export, Replace overwrites the whole degree. For a timetable export, Replace updates only its year/semester scope. Add merges disciplines and sessions; matching discipline names are reused.</p><div class="form-actions"><button id="replaceImport" class="button danger" type="button">Replace current</button><button id="mergeImport" class="button primary" type="button">Add to current</button></div></form>
+    <form method="dialog"><div class="dialog-heading"><div><p class="eyebrow">IMPORT SCHEDULE</p><h2>What should happen to this data?</h2></div><button type="button" id="closeImport" class="icon-button">×</button></div><p class="hint">Degree Replace replaces the whole plan. Timetable Replace replaces sessions in its exported year/semester scope. Add merges by stable discipline ID; same-name disciplines with different IDs remain separate. Conflicting sessions are skipped and reported.</p><div id="characterMapping" hidden><p>Character schedule conversion has no academic context. Assign it before importing; leaving year unassigned is allowed.</p><label>Academic year (optional)<input id="characterYear" type="number" min="1" step="1" placeholder="Leave blank to keep unassigned"></label><label>Semester<select id="characterSemester"><option value="full-year">Full year</option><option value="semester-1">Semester 1</option><option value="semester-2">Semester 2</option></select></label></div><div class="form-actions"><button id="replaceImport" class="button danger" type="button">Replace current</button><button id="mergeImport" class="button primary" type="button">Add to current</button></div></form>
   </dialog>
   <footer>Saved automatically in this browser · Export a backup whenever you need one.</footer>
   <script src="domain.js"></script>
+  <script src="persistence.js"></script>
   <script src="app.js"></script>
 </body>
 </html>
