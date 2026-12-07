@@ -1223,7 +1223,7 @@ Location-specific rendering.
 
 ## Script Loading Order
 
-The historical script lists previously kept in this document drifted from the live entry point and are no longer authoritative. The exact current order is maintained in [`js/docs/BOOT_SEQUENCE.md`](docs/BOOT_SEQUENCE.md), generated from `index.html` and checked by `tests/app-shell-integrity.test.js`.
+The historical script lists previously kept in this document drifted from the live entry point and are no longer authoritative. The exact current order is maintained in [`BOOT_SEQUENCE.md`](BOOT_SEQUENCE.md), generated from `index.html` and checked by `tests/app-shell-integrity.test.js`.
 
 The application uses synchronous classic scripts. Preserve the order in the live HTML. The bootstrap layer validates critical globals before declaring the application ready. The service-worker shell cache must cover every local script and stylesheet in the entry point; the automated integrity test enforces this contract.
 
