@@ -54,10 +54,10 @@
       const s1=semesterStats(ds,slots,{year,semester:'semester-1'});
       const s2=semesterStats(ds,slots,{year,semester:'semester-2'});
       const ects=ectsTotals(ds);
-      return {year,disciplines:ds.length,ects,semester1:{target:s1.target,scheduled:s1.scheduled,remaining:s1.remaining,complete:s1.complete},semester2:{target:s2.target,scheduled:s2.scheduled,remaining:s2.remaining,complete:s2.complete}};
+      return {year,disciplines:ds.length,ects:{...ects,semester1Total:ects.semester1+ects.fullYear,semester2Total:ects.semester2+ects.fullYear},semester1:{target:s1.target,scheduled:s1.scheduled,remaining:s1.remaining,complete:s1.complete},semester2:{target:s2.target,scheduled:s2.scheduled,remaining:s2.remaining,complete:s2.complete}};
     });
     const unassigned=disciplines.filter(d=>d.year==null);
-    return {years:rows,unassigned:{disciplines:unassigned.length,ects:ectsTotals(unassigned)}};
+    const unassignedEcts=ectsTotals(unassigned);\n    return {years:rows,unassigned:{disciplines:unassigned.length,ects:{...unassignedEcts,semester1Total:unassignedEcts.semester1+unassignedEcts.fullYear,semester2Total:unassignedEcts.semester2+unassignedEcts.fullYear}}};
   }
   function validateSlot(slot,{minTime='07:00',maxTime='23:00',step=30,maxDuration=12}={}){
     const start=minutes(slot.start),end=start+Number(slot.duration)*60;
