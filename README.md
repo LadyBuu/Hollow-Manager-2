@@ -41,6 +41,15 @@ The main application uses its own persistence layer and JSON import/export tools
 
 ## Current maintenance status
 
-Phase 1 and Phase 2 of the standalone timetable remediation are implemented. The current regression suite also checks the main app shell's local asset paths, dependency ordering and offline cache coverage. Browser-level visual and deployed-PWA verification remain separate checks.
+Phases 1 and 2 of the standalone timetable remediation are implemented. Phase 3 adds main-app boot/dependency integrity checks, mutation-pipeline failure regressions, and offline caching for the standalone timetable. The latest verified GitHub Actions run reports 84 tests: 76 passed, 0 failed and 8 browser-level TODOs. Browser-level visual, PWA installation and deployed-offline verification remain outstanding.
 
 See [AUDIT.md](AUDIT.md) for the repository audit, priority findings, limitations, and phased remediation plan. See [the verified boot sequence](js/docs/BOOT_SEQUENCE.md) for the current main-app script and stylesheet order, bootstrap dependencies, and service-worker cache contract.
+
+## Documentation map
+
+- [Repository audit and phased remediation status](AUDIT.md)
+- [Main-app architecture overview](js/docs/architecture.md)
+- [Verified script/style loading order and PWA cache contract](js/docs/BOOT_SEQUENCE.md)
+- [Migration notes](js/migration.md)
+- [Standalone timetable guide](discipline-timetable/README.md)
+- [Standalone timetable testing strategy](discipline-timetable/TESTING.md)
