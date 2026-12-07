@@ -96,12 +96,12 @@ test.todo('renders every stored session or visibly reports an invalid collision 
 test.todo('renders valid sessions before 07:00 and after 23:00 without clamping them to false positions');
 test.todo('refreshes dependent summaries after discipline autosave without moving focus or collapsing the editor');
 test.todo('reports invalid editor input instead of leaving a stale saved status');
-test.todo('handles local-storage write failures without claiming that changes were saved');
+
 test.todo('preserves recoverable in-memory edits and offers an export path after a storage failure');
 test.todo('starts with the discipline editor closed on a fresh page load');
-test.todo('imports matching disciplines by stable identity where available, not name alone');
-test.todo('previews or reports imported disciplines and sessions that are added, updated, skipped or removed');
-test.todo('replaces only the selected timetable scope and preserves data outside that scope');
+
+
+
 test.todo('imports a character schedule without silently assigning an academic year or semester');
 test.todo('keeps exported degree data round-trippable across all years and semesters');
 
@@ -135,4 +135,10 @@ test('timetable replace reports removed sessions and preserves other years',()=>
   const incoming={exportScope:'timetable',scopeYear:1,scopeSemester:'semester-1',disciplines:[{id:'a',name:'A',year:1,semester:'semester-1'}],slots:[{id:'new-a',disciplineId:'a',day:1,start:'09:00',duration:1}]};
   const result=P.prepareImport(current,incoming,'replace',p=>p+'_new',(a,b)=>a.day===b.day&&a.start===b.start);
   assert.equal(result.report.removedSessions,1);assert.equal(result.state.slots.some(s=>s.id==='old-b'),true);assert.equal(result.report.addedSessions,1);
+});
+test('import planning reports conflicting sessions instead of silently dropping them',()=>{
+  const current={version:1,degreeName:'',disciplines:[{id:'a',name:'A',year:1,semester:'semester-1'}],slots:[{id:'old',disciplineId:'a',day:1,start:'09:00',duration:2}]};
+  const incoming={exportScope:'degree',disciplines:[{id:'b',name:'B',year:1,semester:'semester-1'}],slots:[{id:'new',disciplineId:'b',day:1,start:'10:00',duration:1}]};
+  const result=P.prepareImport(current,incoming,'merge',p=>p+'_id',(a,b)=>a.day===b.day&&a.start<b.start+b.duration*60&&b.start<a.start+a.duration*60);
+  assert.equal(result.report.skippedSessions,1);assert.equal(result.report.conflicts.length,1);assert.equal(result.report.addedSessions,0);
 });
