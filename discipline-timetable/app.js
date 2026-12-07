@@ -197,6 +197,7 @@
     if(!pendingImport)return;
     const incoming=TimetableStorage.clone(pendingImport);
     if(incoming.characterSchedule){
+      if(!$('characterSemester').value){alert('Choose the semester for this character schedule before importing.');return}
       const yearValue=$('characterYear').value;
       incoming.disciplines=incoming.disciplines.map(d=>({...d,year:yearValue?Number(yearValue):null,semester:$('characterSemester').value}));
     }
