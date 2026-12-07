@@ -1,82 +1,68 @@
-# Standalone Timetable — Test Strategy
+# Standalone Timetable — Testing Guide
 
-## Phase 0: baseline
+## Current status
 
-**Status:** domain module extracted; 10 executable timetable regression tests pass; 12 browser/persistence/import tests remain TODO. GitHub Actions completed successfully on 2026-12-07: 70 total tests, 58 passed, 0 failed, 12 TODO.
+The timetable has executable domain and persistence/import tests in `tests/discipline-timetable.test.js`. The browser controller and persistence module are also syntax-checked, and the standalone HTML script dependency order is checked.
 
-The repository already uses Node's built-in test runner through `npm test`. Existing tests cover selected main-app behaviours (including IndexedDB, migrations, imports/exports and mutation flows), but the standalone timetable previously had no dedicated test file.
+The latest repository-wide GitHub Actions run, on 2026-12-07, passed with **84 tests total, 76 passed, 0 failed and 8 TODO**. The eight TODOs below are deliberately outstanding browser-level acceptance checks. They are not passing tests.
 
-Phase 0 adds `tests/discipline-timetable.test.js`. Its TODO cases are the acceptance contract for the rebuild. They are intentionally marked TODO rather than written as brittle checks against private functions inside the current browser IIFE.
+Run the suite from the repository root:
 
-### Baseline limitations
+```sh
+npm install
+npm test
+```
 
-- The timetable currently wraps all state, calculations, validation, import and DOM rendering in one immediately invoked browser function.
-- Its scheduling rules are not exported as pure functions, so Node cannot test them without a DOM harness or a refactor.
-- Static inspection confirms several known defects documented in [the repository audit](../AUDIT.md).
-- This phase does not change application behaviour or migrate stored data.
+## Automated coverage
 
-### Required baseline checks
+The timetable tests cover:
 
-Before Phase 1 changes the implementation:
+- Independent weekly targets and completion for each academic year and semester.
+- Full-year disciplines contributing to both semester progress views while ECTS are counted once.
+- Unassigned-year disciplines in year views and the degree overview.
+- Year/semester conflict rules, including full-year sessions and unassigned-year sessions.
+- Under- and over-scheduled weekly hours.
+- Supported session time validation.
+- Guarded local-storage reads and writes, including read-back verification.
+- Stable-ID import matching, same-name discipline separation, replacement scope, conflict reporting and transactional candidate preparation.
+- Rejection of unsupported data schema versions.
+- JavaScript syntax for the standalone controller and persistence module.
+- Correct script dependency order in the standalone HTML.
 
-1. Run `npm test` on the repository's normal Node environment and record the pass/fail/TODO totals.
-2. Open `discipline-timetable/index.html` in a clean browser profile and confirm the page boots without console errors.
-3. Exercise an existing local-storage backup before testing destructive import/replace paths.
-4. Record the current behaviour for semester totals, same-time sessions in different semesters, same-cell sessions, out-of-grid times, autosave refresh, and storage write failure.
-5. Keep the existing standalone storage key and version unchanged unless a migration is explicitly designed and tested.
+The main application also has `tests/app-shell-integrity.test.js`, which verifies local entry-point assets, service-worker cache coverage, critical script ordering and Bootstrap dependency registration.
 
-A browser-only baseline cannot be honestly claimed from static source inspection. The automated Node baseline has now been run in GitHub Actions: 70 total tests, 58 passed, 0 failed, 12 TODO. Browser interaction checks remain outstanding.
+## Outstanding browser acceptance checks
 
-## Phase 1: domain module and executable tests
+These eight checks remain TODO in `tests/discipline-timetable.test.js`:
 
-**Implemented in part:** `domain.js` now owns time parsing, slot ranges, overlap checks, year/semester scope rules, per-semester progress, ECTS totals, year overview data and slot validation. `app.js` delegates conflict checks and degree calculations to it. Full-year weekly targets appear in both semester views; their ECTS are counted once in the degree total. Unassigned-year disciplines remain visible in year-specific views and are reported separately in the degree overview.
+1. Render every stored session, or visibly report invalid collisions instead of hiding entries.
+2. Render valid sessions outside 07:00–23:00 without clamping them to misleading positions.
+3. Refresh dependent summaries after discipline autosave without moving focus or collapsing the editor.
+4. Report invalid editor input instead of leaving a stale saved status.
+5. Preserve recoverable in-memory edits and offer export after storage failure.
+6. Start with the discipline editor closed on a fresh page load.
+7. Import a character schedule without silently assigning an academic year or semester.
+8. Round-trip a whole-degree export across all years and semesters.
 
-Extract pure functions into a dependency-free module, separate from DOM and browser storage. At minimum, the module should own:
+These require DOM/browser behaviour. Static parsing and pure-function tests cannot prove them.
 
-- state normalisation and validation;
-- year/semester schedule-context rules;
-- overlap detection;
-- per-discipline and per-semester hour totals;
-- year and degree ECTS totals;
-- progress/completion calculations;
-- import scope selection and stable identity mapping.
+## Manual verification procedure
 
-Convert every TODO in `tests/discipline-timetable.test.js` into an executable test against that module. Tests should use small explicit fixtures covering multiple years, both semesters, full-year and unassigned-year disciplines, duplicate names, overlapping and adjacent sessions, and import scopes.
+Before testing destructive import or storage paths, export a whole-degree backup.
 
-## Phase 2: browser integration checks
+1. Open `discipline-timetable/index.html` through a local static HTTP server.
+2. Open browser developer tools and check for startup errors.
+3. Create disciplines across at least two years, both semesters, and one full-year discipline.
+4. Check that the editor opens and closes by clicking its discipline card. Edit fields and confirm focus remains stable.
+5. Schedule sessions in each semester, including a full-year session. Confirm conflicts follow the documented year/semester rules.
+6. Import a timetable export using both Merge and Replace. Confirm sessions outside a timetable export's scope remain unchanged.
+7. Import a Hollow Blades character schedule. Confirm a semester is explicitly selected and a blank year remains unassigned.
+8. Export the whole degree, clear only a disposable test profile, import the export, and compare all years, disciplines and sessions.
+9. Simulate unavailable or quota-limited local storage if the browser tooling permits it. Confirm the UI does not claim a successful save and that the current in-memory plan can be exported.
+10. Repeat the key layout and editor checks at desktop and mobile viewport widths.
 
-After the domain suite passes, verify browser-specific behaviour separately:
+Record browser name/version, viewport, steps and outcome when closing a TODO. Do not mark a browser check complete based only on the Node suite.
 
-- editor open/close and focus stability;
-- dependent UI refresh after autosave;
-- guarded local-storage failures;
-- timetable rendering for all valid session times;
-- import preview and replace/merge outcomes;
-- export/import round trips;
-- responsive layout at desktop and mobile widths.
+## Data compatibility
 
-Use a browser automation dependency only if the repository's existing tooling supports it or the added maintenance cost is justified. Do not introduce a large test framework merely to test a small standalone page.
-
-## Acceptance rule
-
-A fix is not complete because the page looks right once. Each corrected domain rule must have a regression test, and each browser-specific interaction must have a reproducible manual or automated verification note.
-
-
-## Phase 2: guarded persistence and import transactions
-
-**Implemented:** `persistence.js` provides guarded storage reads/writes with write read-back verification and a pure import planner. The app preserves its existing local-storage key and version 1 data shape. Failed writes are surfaced in the page status; edits remain in memory and can be exported using the existing whole-degree export. Imports are built on a cloned candidate and only committed to live state after storage succeeds.
-
-- Merge and Replace match disciplines by stable IDs rather than names. Different IDs with identical names remain separate.
-- Timetable Replace clears only the selected exported year/semester scope and retains sessions outside it.
-- Import results report added, updated, matched, removed and conflict-skipped counts.
-- Character schedule imports require an explicit semester selection and offer an optional academic year; blank year remains unassigned.
-- Discipline autosave refreshes dependent summaries and timetable content. The editor node is detached before the list refresh and reinserted afterwards; the active field and text selection are restored to avoid the previous focus jump.
-- The editor starts closed on initial load. Invalid name, hours and year values receive explicit feedback.
-
-**Not claimed as complete:** no browser automation or manual browser verification has been performed. The existing TODOs for actual DOM focus behaviour, timetable collision rendering, legacy out-of-range entries, character import UI and end-to-end export/import remain until browser-level checks are added. The storage key and schema version were deliberately not changed, so no migration was necessary in this phase.
-
-
-**Phase 2 verification:** GitHub Actions passed on commit `7328e02d06a5830d66331b57ea7449fb10ad1ce2` on 2026-12-07. The suite reported 73 tests, 65 passed, 0 failed and 8 TODO. This verifies the domain and persistence/import helper tests, not browser DOM behaviour. The eight remaining TODOs are browser-specific: same-cell rendering, legacy out-of-range rendering, autosave focus behaviour, invalid editor feedback, in-memory recovery UI, startup editor state, character import mapping UI, and end-to-end degree export/import round-trip.
-
-
-Final Phase 2 verification: GitHub Actions passed on commit `5b4d3c6d0ec5ee4d1206c2a9193339f168f51da4` on 2026-12-07. The suite reported 76 tests, 68 passed, 0 failed and 8 TODO. New static smoke tests parse the browser controller and persistence module and verify that the standalone HTML loads `domain.js`, `persistence.js` and `app.js` in dependency order. This is not a substitute for interactive browser testing.
+The active storage key remains `discipline-timetable-v1` and the stored schema remains version 1. No migration is currently required. Unknown, zero and malformed schema versions are rejected. Keep the existing key and shape unless a separately reviewed migration is introduced with backup and regression coverage.
