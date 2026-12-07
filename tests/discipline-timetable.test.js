@@ -1,6 +1,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { createRequire } from 'node:module';
+import { readFileSync } from 'node:fs';
+import vm from 'node:vm';
 const require=createRequire(import.meta.url);
 const D=require('../discipline-timetable/domain.js');
 
@@ -153,4 +155,16 @@ test('degree replacement reports internal schedule conflicts instead of importin
 test('rejects unknown timetable data versions instead of silently normalising them',()=>{
   assert.equal(P.assertSupportedVersion({version:1}).version,1);
   assert.throws(()=>P.assertSupportedVersion({version:2}),/Unsupported timetable data version/);
+});
+
+test('standalone browser controller and persistence module parse as JavaScript',()=>{
+  const app=readFileSync(new URL('../discipline-timetable/app.js',import.meta.url),'utf8');
+  const persistence=readFileSync(new URL('../discipline-timetable/persistence.js',import.meta.url),'utf8');
+  assert.doesNotThrow(()=>new vm.Script(app));assert.doesNotThrow(()=>new vm.Script(persistence));
+});
+test('standalone HTML loads domain, persistence and app in dependency order',()=>{
+  const html=readFileSync(new URL('../discipline-timetable/index.html',import.meta.url),'utf8');
+  const domain=html.indexOf('src="domain.js"'),persistence=html.indexOf('src="persistence.js"'),app=html.indexOf('src="app.js"');
+  assert.ok(domain>=0&&persistence>domain&&app>persistence);
+  assert.match(html,/id="storageStatus"/);assert.match(html,/id="importPreview"/);assert.match(html,/id="characterSemester" required/);
 });
