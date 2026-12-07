@@ -19,14 +19,15 @@ Open `index.html` in a browser. Data is saved in that browser's local storage, i
 - Export the selected timetable scope or the whole degree plan.
 - Import timetable/degree JSON exports and Hollow Blades character schedule text exports.
 
-## Known limitations under audit
+## Known limitations
 
-The Phase 2 pass hardens persistence and import behaviour, but it does not solve every browser-level issue. Remaining items are tracked in the repository [audit](../AUDIT.md):
+
+The domain and persistence logic is covered by Node tests, but these browser-level issues remain open and are tracked in the repository [audit](../AUDIT.md):
 
 - The fixed 07:00–23:00 grid can still misrepresent legacy/imported sessions outside its supported range.
 - Multiple sessions beginning in the same grid cell still need a rendering-level fix.
 - Browser interaction, editor focus and responsive behaviour have not yet been verified in a real browser.
-- Import is planned transactionally and reported, and the confirmation dialog previews the detected scope, incoming counts, replacement impact and merge conflicts before applying. It does not yet list every individual conflicting record.
+- Import is prepared transactionally and reported. The confirmation dialog previews the detected scope, incoming counts, replacement impact and merge conflicts before applying; it does not list every individual conflicting record.
 
 ## Scheduling rules
 
@@ -42,7 +43,7 @@ Hollow Blades character schedule text has no academic year or semester metadata.
 
 ## Regression tests
 
-The standalone timetable has a dedicated Node test file at `tests/discipline-timetable.test.js`. Domain and persistence/import helper tests run with the repository's built-in Node test runner. The final Phase 2 GitHub Actions run passed: 76 total tests, 68 passed, 0 failed and 8 TODO. Browser-only behaviour still requires a real browser check.
+The standalone timetable has a dedicated Node test file at `tests/discipline-timetable.test.js`. Domain and persistence/import helper tests run with the repository's built-in Node test runner. The latest verified GitHub Actions run (Phase 3, 2026-12-07) passed: 84 total tests, 76 passed, 0 failed and 8 TODO. The eight TODOs are browser-facing checks listed in `TESTING.md`; they are not counted as passing. Browser-only behaviour still requires a real browser check.
 
 Run the repository test suite with:
 
@@ -50,7 +51,7 @@ Run the repository test suite with:
 npm test
 ```
 
-Phase 1 extracted the scheduling/domain logic into a dependency-free module. Phase 2 adds a separate persistence/import module; the browser controller consumes both modules.
+Phase 1 extracted scheduling/domain logic into a dependency-free module. Phase 2 added a separate persistence/import module; the browser controller consumes both modules. Phase 3 added main-app boot/cache integrity tests and extended offline precaching to this standalone utility.
 
 ## Data format
 
