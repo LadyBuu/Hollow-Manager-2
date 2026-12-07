@@ -149,3 +149,8 @@ test('degree replacement reports internal schedule conflicts instead of importin
   const result=P.prepareImport(current,incoming,'replace',p=>p+'_id',(a,b)=>a.day===b.day&&a.start==='10:00'&&b.start==='09:00');
   assert.equal(result.report.addedSessions,1);assert.equal(result.report.skippedSessions,1);assert.equal(result.state.slots.length,1);
 });
+
+test('rejects unknown timetable data versions instead of silently normalising them',()=>{
+  assert.equal(P.assertSupportedVersion({version:1}).version,1);
+  assert.throws(()=>P.assertSupportedVersion({version:2}),/Unsupported timetable data version/);
+});
