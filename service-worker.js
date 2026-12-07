@@ -4,13 +4,19 @@
  */
 'use strict';
 
-var CACHE_NAME = 'hollow-manager-shell-v11';
+var CACHE_NAME = 'hollow-manager-shell-v12';
 var SHELL_FILES = [
     './index.html',
     './word-hoard/',
     './word-hoard/index.html',
     './word-hoard/style.css',
     './word-hoard/word-hoard.js',
+    './discipline-timetable/',
+    './discipline-timetable/index.html',
+    './discipline-timetable/style.css',
+    './discipline-timetable/domain.js',
+    './discipline-timetable/persistence.js',
+    './discipline-timetable/app.js',
     './manifest.webmanifest',
     './service-worker.js',
     './icons/app-icon.svg',
