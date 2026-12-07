@@ -11,7 +11,7 @@ Open `index.html` in a browser. Data is saved in that browser's local storage, i
 - Name a degree plan and store disciplines across multiple academic years.
 - Create, edit and delete disciplines with year, semester, common/optional type, ECTS credits, weekly hours and colour.
 - Filter the discipline list by year, semester and class type. Disciplines without an assigned year appear in year filters.
-- Show a degree-wide ECTS total and a year overview with separate Semester 1, Semester 2 and full-year credit figures.
+- Show a degree-wide ECTS total and a year overview with separate Semester 1 and Semester 2 totals (including full-year disciplines in each semester), plus a degree total that counts full-year credits only once.
 - Switch the timetable view by academic year and semester.
 - Add sessions to any day with a start time and duration; edit or delete sessions by clicking them.
 - Validate session overlaps according to the current year/semester rules.
@@ -30,7 +30,7 @@ The domain and persistence logic is covered by Node tests, but these browser-lev
 
 ## Scheduling rules
 
-The shared rules live in `domain.js` and are used by both the browser app and Node regression tests. Weekly targets and scheduled hours are calculated in the selected semester context. Full-year disciplines count in both semester views, while their ECTS count once in the degree total. Unassigned-year disciplines appear in year-specific views and have a separate row in the degree overview. Sessions conflict only when their year scope and semester scope overlap; full-year sessions overlap either semester. New sessions must fit within 07:00–23:00 and start on a half-hour boundary.
+The shared rules live in `domain.js` and are used by both the browser app and Node regression tests. Weekly targets and scheduled hours are calculated in the selected semester context. Full-year disciplines count in both semester credit totals, so each semester shows its actual credit load. The degree-wide annual total still counts full-year credits only once; the two semester totals are workload views and should not be added together. Unassigned-year disciplines appear in year-specific views and have a separate row in the degree overview. Sessions conflict only when their year scope and semester scope overlap; full-year sessions overlap either semester. New sessions must fit within 07:00–23:00 and start on a half-hour boundary.
 
 ## Persistence and imports
 
