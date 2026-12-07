@@ -40,7 +40,8 @@
     if(mode==='replace'&&scope==='timetable'){
       const inScope=d=>(incoming.scopeYear===null||incoming.scopeYear===undefined||d.year===null||d.year===incoming.scopeYear)&&
         (incoming.scopeSemester==='all'||!incoming.scopeSemester||d.semester==='full-year'||d.semester===incoming.scopeSemester);
-      const ids=new Set(next.disciplines.filter(inScope).map(d=>d.id));
+      const ids=new Set(current.disciplines.filter(inScope).map(d=>d.id));
+      for(const source of incoming.disciplines){if(idMap[source.id])ids.add(idMap[source.id]);}
       const before=next.slots.length;
       next.slots=next.slots.filter(s=>!ids.has(s.disciplineId));
       report.removedSessions=before-next.slots.length;
