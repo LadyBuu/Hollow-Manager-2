@@ -325,3 +325,6 @@ Implemented:
 Regression tests were added for guarded storage, write verification, same-name identity handling, degree replacement isolation, timetable replacement scope and conflict reporting. GitHub Actions must be checked on the final Phase 2 commit before calling the automated suite green.
 
 Remaining browser-level work: visually verify editor focus restoration, import dialog mapping, status feedback, mobile layout, same-cell session rendering and legacy out-of-range sessions. The fixed grid and same-cell rendering findings from Phase 1 are not claimed as resolved by this phase.
+
+
+Phase 2 verification update: GitHub Actions passed on the final Phase 2 code commit (`7328e02d06a5830d66331b57ea7449fb10ad1ce2`) on 2026-12-07. The regression suite reported 73 tests, 65 passed, 0 failed and 8 TODO. This covers the pure domain and persistence/import helper tests. It does not substitute for browser verification; the eight remaining TODO cases are browser-facing checks, including timetable rendering, editor focus, startup state, character import mapping and end-to-end export/import.
