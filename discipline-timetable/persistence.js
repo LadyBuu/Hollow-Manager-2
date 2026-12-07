@@ -1,7 +1,7 @@
 (function(root){
   'use strict';
   function clone(value){return JSON.parse(JSON.stringify(value));}
-  function assertSupportedVersion(value){const version=Number(value&&value.version||1);if(!Number.isInteger(version)||version!==1)throw new Error('Unsupported timetable data version: '+version);return value;}
+  function assertSupportedVersion(value){const version=Number(value&&Object.prototype.hasOwnProperty.call(value,'version')?value.version:1);if(!Number.isInteger(version)||version!==1)throw new Error('Unsupported timetable data version: '+version);return value;}
   function read(storage,key,fallback,normalize){
     try{
       const raw=storage.getItem(key);
