@@ -1,62 +1,84 @@
-(function(root){
-  'use strict';
-  function clone(value){return JSON.parse(JSON.stringify(value));}
-  function read(storage,key,fallback,normalize){
-    try{
-      const raw=storage.getItem(key);
-      if(raw===null)return {state:clone(fallback),found:false,error:null};
-      const parsed=JSON.parse(raw);
-      return {state:normalize?normalize(parsed):parsed,found:true,error:null};
-    }catch(error){return {state:clone(fallback),found:false,error};}
-  }
-  function write(storage,key,state){
-    try{
-      const serialised=JSON.stringify(state);
-      storage.setItem(key,serialised);
-      if(storage.getItem(key)!==serialised)throw new Error('Storage verification failed after writing.');
-      return {ok:true,error:null};
-    }catch(error){return {ok:false,error};}
-  }
-  function prepareImport(current,incoming,mode,makeId,conflicts){
-    const next=clone(current), report={addedDisciplines:0,matchedDisciplines:0,addedSessions:0,skippedSessions:0,removedSessions:0,conflicts:[]};
-    const scope=incoming.exportScope==='timetable'?'timetable':'degree';
-    if(mode==='replace'&&scope==='degree'){
-      const replacement={version:1,degreeName:incoming.degreeName||'',disciplines:clone(incoming.disciplines),slots:clone(incoming.slots)};
-      return {state:replacement,report:{...report,addedDisciplines:replacement.disciplines.length,addedSessions:replacement.slots.length,removedSessions:current.slots.length}};
-    }
-    const idMap={};
-    for(const source of incoming.disciplines){
-      let target=source.id?next.disciplines.find(d=>d.id===source.id):null;
-      if(target){
-        report.matchedDisciplines++;
-        if(mode==='replace')Object.assign(target,clone(source));
-        idMap[source.id]=target.id;
-      }else{
-        const added={...clone(source),id:makeId('disc')};
-        next.disciplines.push(added);report.addedDisciplines++;
-        idMap[source.id]=added.id;
-      }
-    }
-    if(mode==='replace'&&scope==='timetable'){
-      const inScope=d=>(incoming.scopeYear===null||incoming.scopeYear===undefined||d.year===null||d.year===incoming.scopeYear)&&
-        (incoming.scopeSemester==='all'||!incoming.scopeSemester||d.semester==='full-year'||d.semester===incoming.scopeSemester);
-      const ids=new Set(next.disciplines.filter(inScope).map(d=>d.id));
-      const before=next.slots.length;
-      next.slots=next.slots.filter(s=>!ids.has(s.disciplineId));
-      report.removedSessions=before-next.slots.length;
-    }
-    for(const source of incoming.slots){
-      const mapped={...clone(source),id:makeId('slot'),disciplineId:idMap[source.disciplineId]||source.disciplineId};
-      const conflict=next.slots.find(existing=>conflicts(mapped,existing,next.disciplines));
-      if(conflict){
-        report.skippedSessions++;
-        report.conflicts.push({incoming:mapped,existing:conflict,reason:'overlap'});
-      }else{next.slots.push(mapped);report.addedSessions++;}
-    }
-    if(mode==='replace'&&incoming.degreeName)next.degreeName=incoming.degreeName;
-    return {state:next,report};
-  }
-  const api={read,write,prepareImport,clone};
-  if(typeof module!=='undefined'&&module.exports)module.exports=api;
-  root.TimetableStorage=api;
-})(typeof globalThis!=='undefined'?globalThis:this);
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#f5f2ec">
+  <title>Discipline Timetable</title>
+  <link rel="icon" href="data:,">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <header class="topbar">
+    <div><p class="eyebrow">A LITTLE LESS ADMIN</p><h1>Discipline timetable</h1><p class="sub">Plan the week. Keep the hours honest.</p></div>
+    <div class="top-actions"><label class="theme-control">Theme<select id="themeSelect" aria-label="Choose theme"><option value="dark">Dark</option><option value="light">Light</option><option value="vaporwave">Vaporwave</option><option value="pastel">Pastel</option><option value="carnival">Carnival</option><option value="maximal">Maximal</option><option value="gits">GITS</option><option value="stained-glass">Stained Glass</option><option value="stained-glass-dark">Stained Glass Dark</option><option value="deco-nouveau">Deco Nouveau</option><option value="grotesque">Grotesque</option><option value="illuminated">Illuminated</option><option value="discowing">Discowing</option><option value="choc-cake">Choc Cake</option><option value="dada">Dada</option><option value="ukiyo-e">Ukiyo-e</option><option value="brutalist">Brutalist</option><option value="orchestrion">Orchestrion</option><option value="rococo">Rococo</option><option value="nautical-tile">Nautical Tile</option><option value="dating-sim">Dating Sim</option></select></label>
+      <button id="exportTimetableBtn" class="button secondary">Export timetable</button>
+      <button id="exportDegreeBtn" class="button secondary">Export whole degree</button>
+      <button id="importBtn" class="button secondary">Import</button>
+      <span id="storageStatus" class="hint" role="status" aria-live="polite">Checking browser storage…</span>
+      <input id="importFile" type="file" accept=".json,.txt,application/json,text/plain" hidden>
+    </div>
+  </header>
+  <main>
+    <section class="summary-row">
+      <div class="summary"><span>Disciplines</span><strong id="disciplineCount">0</strong></div>
+      <div class="summary"><span>Scheduled hours</span><strong id="scheduledTotal">0h</strong></div>
+      <div class="summary"><span>Weekly target</span><strong id="targetTotal">0h</strong></div>
+      <div class="summary"><span>Unscheduled</span><strong id="remainingTotal">0h</strong></div>
+      <div class="summary"><span>Degree ECTS</span><strong id="ectsTotal">0</strong></div>
+    </section>
+    <div class="workspace">
+      <aside class="sidebar">
+        <section class="panel">
+          <label class="degree-name-label">Degree / course name<input id="degreeName" maxlength="100" placeholder="e.g. Bachelor of ..."></label>
+          <div class="panel-heading"><div><p class="eyebrow">YOUR SUBJECTS</p><h2>Disciplines</h2></div><button id="addDisciplineBtn" class="button primary small">+ Add</button></div>
+          <div class="filter-grid">
+            <label>Year<select id="disciplineYearFilter" aria-label="Filter disciplines by year"><option value="all">All years</option></select></label>
+            <label>Semester<select id="disciplineSemesterFilter" aria-label="Filter disciplines by semester"><option value="all">All semesters</option><option value="full-year">Full year</option><option value="semester-1">1st semester</option><option value="semester-2">2nd semester</option></select></label>
+            <label>Class type<select id="disciplineTypeFilter" aria-label="Filter disciplines by class type"><option value="all">Common and optional</option><option value="common">Common</option><option value="optional">Optional</option></select></label>
+          </div>
+          <div id="disciplineList" class="discipline-list"></div>
+          <p class="hint">Unassigned-year disciplines appear in every year filter. Degree totals include all years and selected disciplines.</p>
+        </section>
+        <section class="panel degree-overview"><div class="panel-heading"><div><p class="eyebrow">WHOLE DEGREE</p><h2>Year overview</h2></div></div><div id="degreeYearOverview"></div><p class="hint">Full-year credits are listed separately and counted once in degree totals, rather than duplicated across both semester totals.</p>
+        </section>
+        <section class="panel editor" id="disciplineEditor">
+          <p class="eyebrow">DISCIPLINE DETAILS</p><h2 id="editorTitle">New discipline</h2>
+          <form id="disciplineForm">
+            <label>Name<input id="disciplineName" maxlength="60" placeholder="e.g. History" required></label>
+            <label>Year<input id="disciplineYear" type="number" min="1" step="1" placeholder="e.g. 1"></label>
+            <label>Semester<select id="disciplineSemester"><option value="full-year">Full year</option><option value="semester-1">Semester 1</option><option value="semester-2">Semester 2</option></select></label>
+            <label>Class type<select id="disciplineType"><option value="common">Common class</option><option value="optional">Optional class</option></select></label>
+            <label>Credits<input id="disciplineCredits" type="number" min="0" max="1000" step="0.5" value="0"></label>
+            <label>Weekly hours<input id="disciplineHours" type="number" min="0" max="60" step="0.5" value="3" required></label>
+            <label>Colour<select id="disciplineColor"><option value="lilac">Lilac</option><option value="blue">Blue</option><option value="mint">Mint</option><option value="peach">Peach</option><option value="rose">Rose</option><option value="yellow">Yellow</option></select></label>
+            <div class="form-actions"><span class="hint" id="disciplineSaveStatus" aria-live="polite">Changes save automatically.</span><button id="deleteDisciplineBtn" class="button danger" type="button" hidden>Delete</button></div>
+          </form>
+        </section>
+      </aside>
+      <section class="panel timetable-panel">
+        <div class="panel-heading timetable-heading"><div><p class="eyebrow">THE WEEK AT A GLANCE</p><h2>Timetable</h2></div><div class="calendar-actions"><label class="calendar-semester">Year<select id="calendarYear" aria-label="Timetable year"><option value="all">All years overview</option></select></label><label class="calendar-semester">Semester<select id="calendarSemester" aria-label="Calendar semester"><option value="all">Full year</option><option value="semester-1">1st semester</option><option value="semester-2">2nd semester</option></select></label><button id="clearTimetableBtn" class="button danger">Wipe timetable</button><button id="addSlotBtn" class="button primary">+ Add session</button></div></div>
+        <div id="timetable" class="timetable-wrap"></div>
+        <div class="legend"><span><i class="legend-dot"></i> Session</span><span>Click a session to edit it</span></div>
+      </section>
+    </div>
+  </main>
+  <dialog id="slotDialog">
+    <form id="slotForm" method="dialog">
+      <div class="dialog-heading"><div><p class="eyebrow">TIMETABLE ENTRY</p><h2 id="slotDialogTitle">Add session</h2></div><button type="button" id="closeDialog" class="icon-button" aria-label="Close">×</button></div>
+      <label>Discipline<select id="slotDiscipline" required></select></label>
+      <div class="two-col"><label>Day<select id="slotDay"><option value="1">Monday</option><option value="2">Tuesday</option><option value="3">Wednesday</option><option value="4">Thursday</option><option value="5">Friday</option><option value="6">Saturday</option><option value="7">Sunday</option></select></label><label>Start time<input id="slotStart" type="time" step="1800" value="09:00" required></label></div>
+      <label>Duration (hours)<input id="slotDuration" type="number" min="0.5" max="12" step="0.5" value="1" required></label>
+      <p id="slotError" class="error" role="alert"></p>
+      <div class="form-actions"><button id="saveSlotBtn" class="button primary" type="submit">Save session</button><button id="deleteSlotBtn" class="button danger" type="button" hidden>Delete</button></div>
+    </form>
+  </dialog>
+  <dialog id="importDialog">
+    <form method="dialog"><div class="dialog-heading"><div><p class="eyebrow">IMPORT SCHEDULE</p><h2>What should happen to this data?</h2></div><button type="button" id="closeImport" class="icon-button">×</button></div><p class="hint">Degree Replace replaces the whole plan. Timetable Replace replaces sessions in its exported year/semester scope. Add merges by stable discipline ID; same-name disciplines with different IDs remain separate. Conflicting sessions are skipped and reported.</p><div id="characterMapping" hidden><p>Character schedule conversion has no academic context. Assign it before importing; leaving year unassigned is allowed.</p><label>Academic year (optional)<input id="characterYear" type="number" min="1" step="1" placeholder="Leave blank to keep unassigned"></label><label>Semester<select id="characterSemester" required><option value="" selected disabled>Choose semester…</option><option value="full-year">Full year</option><option value="semester-1">Semester 1</option><option value="semester-2">Semester 2</option></select></label></div><div class="form-actions"><button id="replaceImport" class="button danger" type="button">Replace current</button><button id="mergeImport" class="button primary" type="button">Add to current</button></div></form>
+  </dialog>
+  <footer>Saved automatically in this browser · Export a backup whenever you need one.</footer>
+  <script src="domain.js"></script>
+  <script src="persistence.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>
