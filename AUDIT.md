@@ -1,18 +1,20 @@
 # Hollow Manager 2 — Repository Audit
 
-**Audit date:** 2026-12-05  
+**Baseline audit date:** 2026-12-05  
 **Branch reviewed:** `main`  
 **Scope:** Repository structure, app entry point, package/test setup, documentation, and a focused code review of the standalone Discipline Timetable.
 
 ## Executive summary
 
+> **Status update (2026-12-07):** This document began as a baseline audit. Phases 1–3 have since been implemented in part or in full; the historical findings and original action plan below are not a statement of current unresolved defects. See the implementation updates at the end of this file and the current [testing guide](discipline-timetable/TESTING.md). The latest CI run passed: 84 tests, 76 passed, 0 failed and 8 browser-level TODOs.
+
 The repository is a substantial browser application with a modular JavaScript layout, IndexedDB-oriented persistence, a regression test suite, a PWA shell, and two separately hosted utilities (Word Hoard and Discipline Timetable). It is not a cleanly separated application yet: the main app still loads a large number of classic scripts in a fixed order, documentation has drifted from the actual entry point, and the standalone timetable has accumulated several correctness problems in its data model and calculations.
 
-**The standalone timetable is the highest-priority area.** Its interface and feature list promise degree-wide planning, per-year/per-semester schedules, ECTS accounting, conflict detection, import/replace/merge, and automatic saving. The current implementation does not consistently preserve those semantics. In particular, semester-specific weekly hours are aggregated as though they occur in the same week, full-year and semester views can produce misleading completion totals, and timetable rendering has no robust handling for sessions outside its fixed grid or multiple sessions beginning in the same cell.
+**At the time of the baseline audit, the standalone timetable was the highest-priority area.** Its interface and feature list promised degree-wide planning, per-year/per-semester schedules, ECTS accounting, conflict detection, import/replace/merge, and automatic saving. The original implementation did not consistently preserve those semantics; Phases 1 and 2 have since corrected the domain and persistence/import logic. In particular, semester-specific weekly hours are aggregated as though they occur in the same week, full-year and semester views can produce misleading completion totals, and timetable rendering has no robust handling for sessions outside its fixed grid or multiple sessions beginning in the same cell.
 
 This is a static code audit, not a claim that every browser interaction or deployment path was manually exercised. Findings below distinguish direct code observations from regression risks and areas requiring runtime verification.
 
-## Priority summary
+## Original priority summary (baseline findings, not current status)
 
 | Priority | Area | Finding |
 |---|---|---|
@@ -284,7 +286,7 @@ The documentation changes accompanying this audit add a root project guide and c
 
 This review inspected the current default-branch source and repository structure through GitHub. It did not execute the application in a real browser, inspect the user's local browser storage, or verify a deployed hosting environment. No claim is made that every main-app feature is broken. Findings about the standalone timetable's arithmetic and rendering are based on direct inspection of its current implementation; runtime-only issues should be confirmed with the regression tests added in Phase 0.
 
-**Do not treat this audit as a statement that fixes have been implemented.** It is the baseline and ordered plan for the next implementation pass.
+**Historical note:** this warning applied when the baseline audit was first written. Implementation updates are recorded below. Current completion and verification status is summarised at the top of this document.
 
 
 ## Phase 1 implementation update (2026-12-07)
@@ -347,3 +349,18 @@ Implemented:
 - Corrected the root README's obsolete statement that the standalone timetable has no automated tests.
 
 Verification: GitHub Actions passed on the Phase 3 implementation commit `d6756f41748f7ce7dc74973e8b8af267637418a5`, with 84 tests total, 76 passed, 0 failed and 8 existing browser-level TODOs. This is static repository integrity and unit-test verification. It does not claim that a real browser install/offline cycle or visual mobile/theme review has been performed.
+
+
+## Current status summary
+
+| Area | Status | Evidence / remaining work |
+|---|---|---|
+| Timetable domain calculations and year/semester rules | Implemented | `domain.js` plus executable domain tests |
+| Timetable guarded persistence and transactional import planning | Implemented | `persistence.js` plus storage/import regression tests |
+| Main-app script order and asset/cache integrity | Implemented as automated checks | `tests/app-shell-integrity.test.js` and `js/docs/BOOT_SEQUENCE.md` |
+| Mutation persistence failure handling | Regression-tested | `tests/mutation-pipeline.test.js` covers false save results and post-save callback failure |
+| PWA offline shell coverage | Updated, not browser-verified | Cache v12 includes all main entry-point assets and both standalone utilities; real install/offline lifecycle still needs browser verification |
+| Timetable browser rendering/editor behaviour | Outstanding | Eight explicit browser TODOs in `tests/discipline-timetable.test.js` |
+| Main-app visual/mobile/theme review | Not performed in this phase | Requires real browser and viewport checks |
+
+**Latest verification:** GitHub Actions run [47931399808](https://github.com/LadyBuu/Hollow-Manager-2/actions/runs/47931399808) passed on 2026-12-07: 84 tests, 76 passed, 0 failed and 8 TODO. This verifies automated tests and static repository contracts, not actual browser rendering, IndexedDB interaction in a user session, service-worker installation or a deployed GitHub Pages environment.
