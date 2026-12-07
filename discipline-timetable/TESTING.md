@@ -2,7 +2,7 @@
 
 ## Phase 0: baseline
 
-**Status:** regression contract added; executable domain coverage is pending extraction of the domain logic.
+**Status:** domain module extracted; 10 executable regression tests added; 12 browser/persistence/import tests remain TODO.
 
 The repository already uses Node's built-in test runner through `npm test`. Existing tests cover selected main-app behaviours (including IndexedDB, migrations, imports/exports and mutation flows), but the standalone timetable previously had no dedicated test file.
 
@@ -28,6 +28,8 @@ Before Phase 1 changes the implementation:
 A browser-only baseline cannot be honestly claimed from static source inspection. Record actual browser and test-run results when performed; do not infer them from code review.
 
 ## Phase 1: domain module and executable tests
+
+**Implemented in part:** `domain.js` now owns time parsing, slot ranges, overlap checks, year/semester scope rules, per-semester progress, ECTS totals, year overview data and slot validation. `app.js` delegates conflict checks and degree calculations to it. Full-year weekly targets appear in both semester views; their ECTS are counted once in the degree total. Unassigned-year disciplines remain visible in year-specific views and are reported separately in the degree overview.
 
 Extract pure functions into a dependency-free module, separate from DOM and browser storage. At minimum, the module should own:
 
