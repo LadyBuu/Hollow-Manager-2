@@ -42,7 +42,7 @@ Hollow Blades character schedule text has no academic year or semester metadata.
 
 ## Regression tests
 
-The standalone timetable has a dedicated Node test file at `tests/discipline-timetable.test.js`. Domain and persistence/import helper tests run with the repository's built-in Node test runner. Browser-only behaviour still requires a real browser check.
+The standalone timetable has a dedicated Node test file at `tests/discipline-timetable.test.js`. Domain and persistence/import helper tests run with the repository's built-in Node test runner. The final Phase 2 GitHub Actions run passed: 73 total tests, 65 passed, 0 failed and 8 TODO. Browser-only behaviour still requires a real browser check.
 
 Run the repository test suite with:
 
