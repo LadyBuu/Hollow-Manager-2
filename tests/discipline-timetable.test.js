@@ -22,12 +22,12 @@ const slots=[
 test('calculates weekly targets and completion independently for each year and semester',()=>{
   const s1=D.semesterStats(disciplines,slots,{year:1,semester:'semester-1'});
   const s2=D.semesterStats(disciplines,slots,{year:1,semester:'semester-2'});
-  assert.equal(s1.target,7); // semester 1 plus full-year
-  assert.equal(s1.scheduled,4); // 2h S1 + 2h full-year
+  assert.equal(s1.target,8); // semester 1, full-year and shared unassigned discipline
+  assert.equal(s1.scheduled,5); // 2h S1 + 2h full-year + 1h shared
   assert.equal(s1.remaining,3);
   assert.equal(s1.complete,false);
-  assert.equal(s2.target,5); // semester 2 plus full-year
-  assert.equal(s2.scheduled,5); // 3h S2 + 2h full-year
+  assert.equal(s2.target,6); // semester 2, full-year and shared unassigned discipline
+  assert.equal(s2.scheduled,6); // 3h S2 + 2h full-year + 1h shared
   assert.equal(s2.complete,true);
 });
 
