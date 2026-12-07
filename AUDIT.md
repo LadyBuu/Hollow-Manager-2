@@ -306,3 +306,22 @@ Remaining Phase 1/2 work: make legacy out-of-range sessions visible or report th
 
 
 Phase 1 verification update: GitHub Actions completed successfully on 2026-12-07. The repository test run reported 70 tests total, 58 passed, 0 failed and 12 TODO. This includes 10 executable timetable domain tests. The existing theme-count test was also corrected from 20 to 21 to match the currently supported theme list. Browser-level verification has not yet been performed.
+
+
+## Phase 2 implementation update (2026-12-07)
+
+The standalone timetable now has `discipline-timetable/persistence.js`, a dependency-free helper used by the browser app and Node tests.
+
+Implemented:
+
+- Centralised guarded local-storage reads and writes. Writes are verified by reading the stored value back; unavailable storage, quota errors and mismatched read-back are reported instead of being presented as successful saves.
+- The existing `discipline-timetable-v1` key and version 1 state shape are unchanged. No destructive migration was introduced.
+- Autosave now refreshes the list, ECTS/progress summaries and timetable. The editor is detached before the list is rebuilt, then reinserted with the active field and text selection restored.
+- Invalid discipline names, weekly hours and academic years receive visible feedback. The blank editor no longer opens on page load.
+- Imports are prepared against a cloned candidate. Degree Replace, scoped timetable Replace and Merge are handled before live state is changed. The candidate is written and verified before it replaces the in-memory state; failed import persistence leaves the existing plan untouched.
+- Discipline matching uses stable export IDs rather than names. Different same-name disciplines are kept distinct. The import result reports added, updated, matched, removed and conflict-skipped counts.
+- Character schedule text imports require an explicit semester selection and allow an optional year. The importer does not infer academic context from a character name or week number.
+
+Regression tests were added for guarded storage, write verification, same-name identity handling, degree replacement isolation, timetable replacement scope and conflict reporting. GitHub Actions must be checked on the final Phase 2 commit before calling the automated suite green.
+
+Remaining browser-level work: visually verify editor focus restoration, import dialog mapping, status feedback, mobile layout, same-cell session rendering and legacy out-of-range sessions. The fixed grid and same-cell rendering findings from Phase 1 are not claimed as resolved by this phase.
