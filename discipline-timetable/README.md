@@ -21,23 +21,28 @@ Open `index.html` in a browser. Data is saved in that browser's local storage, i
 
 ## Known limitations under audit
 
-The current implementation is under review. Until the issues in the repository [audit](../AUDIT.md) are fixed:
+The Phase 2 pass hardens persistence and import behaviour, but it does not solve every browser-level issue. Remaining items are tracked in the repository [audit](../AUDIT.md):
 
-- Browser interaction, local-storage failure handling and import/replace workflows still need dedicated regression coverage.
-- The timetable grid is fixed to 07:00–23:00; newly saved sessions are now validated against that same range, but legacy/imported out-of-range entries still need rendering treatment.
-- Multiple sessions starting in the same grid cell are not all guaranteed to be visible.
-- Import matching is name-based and conflicting imported sessions may be skipped without a detailed report.
-- Storage errors are not consistently surfaced to the user, despite the automatic-save status text.
-
-These are known audit findings, not intended behaviour.
+- The fixed 07:00–23:00 grid can still misrepresent legacy/imported sessions outside its supported range.
+- Multiple sessions beginning in the same grid cell still need a rendering-level fix.
+- Browser interaction, editor focus and responsive behaviour have not yet been verified in a real browser.
+- Import is planned transactionally and reported, but the UI uses a confirmation/result summary rather than a detailed pre-apply preview of every record.
 
 ## Scheduling rules
 
 The shared rules live in `domain.js` and are used by both the browser app and Node regression tests. Weekly targets and scheduled hours are calculated in the selected semester context. Full-year disciplines count in both semester views, while their ECTS count once in the degree total. Unassigned-year disciplines appear in year-specific views and have a separate row in the degree overview. Sessions conflict only when their year scope and semester scope overlap; full-year sessions overlap either semester. New sessions must fit within 07:00–23:00 and start on a half-hour boundary.
 
+## Persistence and imports
+
+`persistence.js` centralises guarded local-storage reads/writes and import planning. Writes are read back before being reported as successful. A failed write leaves the current in-memory plan intact and displays a warning; the existing Export whole degree control remains available as a recovery route. The storage key and data version remain `discipline-timetable-v1` / version 1, so existing plans are not migrated or rewritten into a new schema.
+
+Imports are prepared against a cloned candidate state. Degree Replace replaces the whole plan; timetable Replace removes sessions only from the exported year/semester scope while preserving other years and semesters. Merge/replace matching uses stable discipline IDs, not names, so distinct same-name disciplines remain distinct. The result reports added, updated, matched, removed and conflict-skipped records. The candidate is persisted and verified before it replaces the live in-memory state.
+
+Hollow Blades character schedule text has no academic year or semester metadata. The import dialog now requires an explicit semester and allows the year to remain unassigned. It does not infer either from the character or week label.
+
 ## Regression tests
 
-The standalone timetable has a dedicated Node test file at `tests/discipline-timetable.test.js`. The first 10 domain regression tests now run against the shared `domain.js` module. The latest GitHub Actions run passed: 70 total tests, 58 passed, 0 failed and 12 TODO. Remaining TODO cases cover browser interactions, storage failure handling and import/export.
+The standalone timetable has a dedicated Node test file at `tests/discipline-timetable.test.js`. Domain and persistence/import helper tests run with the repository's built-in Node test runner. Browser-only behaviour still requires a real browser check.
 
 Run the repository test suite with:
 
@@ -45,7 +50,7 @@ Run the repository test suite with:
 npm test
 ```
 
-Phase 1 will extract the scheduling/domain logic into a dependency-free module and convert the TODO contract into executable tests. The browser UI will remain a thin consumer of that module.
+Phase 1 extracted the scheduling/domain logic into a dependency-free module. Phase 2 adds a separate persistence/import module; the browser controller consumes both modules.
 
 ## Data format
 
