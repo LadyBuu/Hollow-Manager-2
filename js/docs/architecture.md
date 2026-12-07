@@ -4,7 +4,7 @@
 
 ## Overview
 
-HollowBlades is a single-page application for managing a fantasy academy, characters, teams, tournaments, missions, social relationships, and academic scheduling. The architecture follows a strict layered design with clear ownership boundaries and single sources of truth.
+The main Hollow Manager 2 application is a single-page application for managing a fantasy academy, characters, teams, tournaments, missions, social relationships, and academic scheduling. The architecture follows a strict layered design with clear ownership boundaries and single sources of truth.
 
 ## Architecture Principles
 
