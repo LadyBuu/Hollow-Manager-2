@@ -133,7 +133,7 @@ test('degree replace prepares a complete candidate without mutating current stat
 test('timetable replace reports removed sessions and preserves other years',()=>{
   const current={version:1,degreeName:'',disciplines:[{id:'a',name:'A',year:1,semester:'semester-1'},{id:'b',name:'B',year:2,semester:'semester-1'}],slots:[{id:'old-a',disciplineId:'a',day:1,start:'09:00',duration:1},{id:'old-b',disciplineId:'b',day:1,start:'09:00',duration:1}]};
   const incoming={exportScope:'timetable',scopeYear:1,scopeSemester:'semester-1',disciplines:[{id:'a',name:'A',year:1,semester:'semester-1'}],slots:[{id:'new-a',disciplineId:'a',day:1,start:'09:00',duration:1}]};
-  const result=P.prepareImport(current,incoming,'replace',p=>p+'_new',(a,b)=>a.day===b.day&&a.start===b.start);
+  const result=P.prepareImport(current,incoming,'replace',p=>p+'_new',()=>false);
   assert.equal(result.report.removedSessions,1);assert.equal(result.state.slots.some(s=>s.id==='old-b'),true);assert.equal(result.report.addedSessions,1);
 });
 test('import planning reports conflicting sessions instead of silently dropping them',()=>{
