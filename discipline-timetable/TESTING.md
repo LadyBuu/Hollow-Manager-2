@@ -74,3 +74,6 @@ A fix is not complete because the page looks right once. Each corrected domain r
 - The editor starts closed on initial load. Invalid name, hours and year values receive explicit feedback.
 
 **Not claimed as complete:** no browser automation or manual browser verification has been performed. The existing TODOs for actual DOM focus behaviour, timetable collision rendering, legacy out-of-range entries, character import UI and end-to-end export/import remain until browser-level checks are added. The storage key and schema version were deliberately not changed, so no migration was necessary in this phase.
+
+
+**Phase 2 verification:** GitHub Actions passed on commit `7328e02d06a5830d66331b57ea7449fb10ad1ce2` on 2026-12-07. The suite reported 73 tests, 65 passed, 0 failed and 8 TODO. This verifies the domain and persistence/import helper tests, not browser DOM behaviour. The eight remaining TODOs are browser-specific: same-cell rendering, legacy out-of-range rendering, autosave focus behaviour, invalid editor feedback, in-memory recovery UI, startup editor state, character import mapping UI, and end-to-end degree export/import round-trip.
