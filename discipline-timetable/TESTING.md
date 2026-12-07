@@ -60,3 +60,17 @@ Use a browser automation dependency only if the repository's existing tooling su
 ## Acceptance rule
 
 A fix is not complete because the page looks right once. Each corrected domain rule must have a regression test, and each browser-specific interaction must have a reproducible manual or automated verification note.
+
+
+## Phase 2: guarded persistence and import transactions
+
+**Implemented:** `persistence.js` provides guarded storage reads/writes with write read-back verification and a pure import planner. The app preserves its existing local-storage key and version 1 data shape. Failed writes are surfaced in the page status; edits remain in memory and can be exported using the existing whole-degree export. Imports are built on a cloned candidate and only committed to live state after storage succeeds.
+
+- Merge and Replace match disciplines by stable IDs rather than names. Different IDs with identical names remain separate.
+- Timetable Replace clears only the selected exported year/semester scope and retains sessions outside it.
+- Import results report added, updated, matched, removed and conflict-skipped counts.
+- Character schedule imports require an explicit semester selection and offer an optional academic year; blank year remains unassigned.
+- Discipline autosave refreshes dependent summaries and timetable content. The editor node is detached before the list refresh and reinserted afterwards; the active field and text selection are restored to avoid the previous focus jump.
+- The editor starts closed on initial load. Invalid name, hours and year values receive explicit feedback.
+
+**Not claimed as complete:** no browser automation or manual browser verification has been performed. The existing TODOs for actual DOM focus behaviour, timetable collision rendering, legacy out-of-range entries, character import UI and end-to-end export/import remain until browser-level checks are added. The storage key and schema version were deliberately not changed, so no migration was necessary in this phase.
