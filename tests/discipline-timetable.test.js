@@ -142,3 +142,10 @@ test('import planning reports conflicting sessions instead of silently dropping 
   const result=P.prepareImport(current,incoming,'merge',p=>p+'_id',(a,b)=>a.day===b.day&&a.start==='10:00'&&b.start==='09:00');
   assert.equal(result.report.skippedSessions,1);assert.equal(result.report.conflicts.length,1);assert.equal(result.report.addedSessions,0);
 });
+
+test('degree replacement reports internal schedule conflicts instead of importing overlapping sessions',()=>{
+  const current={version:1,degreeName:'Old',disciplines:[],slots:[]};
+  const incoming={exportScope:'degree',degreeName:'New',disciplines:[{id:'a',name:'A',year:1,semester:'semester-1'},{id:'b',name:'B',year:1,semester:'semester-1'}],slots:[{id:'one',disciplineId:'a',day:1,start:'09:00',duration:2},{id:'two',disciplineId:'b',day:1,start:'10:00',duration:1}]};
+  const result=P.prepareImport(current,incoming,'replace',p=>p+'_id',(a,b)=>a.day===b.day&&a.start==='10:00'&&b.start==='09:00');
+  assert.equal(result.report.addedSessions,1);assert.equal(result.report.skippedSessions,1);assert.equal(result.state.slots.length,1);
+});
