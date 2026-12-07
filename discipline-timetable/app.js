@@ -33,25 +33,22 @@
   function slotEnd(s){const [h,m]=s.start.split(':').map(Number);return h*60+m+s.duration*60}
   function overlaps(a,b){return a.day===b.day&&a.start<b.end&&b.start<a.end}
   function sessionsConflict(a,b){
-    const da=discipline(a.disciplineId),db=discipline(b.disciplineId);
-    // Only compare sessions belonging to the same explicitly assigned year. Unassigned-year disciplines remain visible in every year view, but their sessions must not block year-specific schedules.
-    const sameYear=!!da&&!!db&&da.year===db.year;
-    const sa=da?.semester||'full-year',sb=db?.semester||'full-year';
-    const sameSemester=sa==='full-year'||sb==='full-year'||sa===sb;
-    return sameYear&&sameSemester&&overlaps(a,{day:b.day,...slotRange(b)});
+    return TimetableDomain.sessionsConflict(a,b,state.disciplines);
   }
   function slotRange(s){const [h,m]=s.start.split(':').map(Number);return {start:h*60+m,end:slotEnd(s)}}
   function escapeHtml(s){return String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
-  function ectsFor(ds,semester){return ds.filter(d=>d.semester===semester).reduce((sum,d)=>sum+d.credits,0)}
+  function ectsFor(ds,semester){return TimetableDomain.ectsTotals(ds)[semester==='semester-1'?'semester1':semester==='semester-2'?'semester2':'fullYear']}
   function fmtEcts(n){return n.toLocaleString(undefined,{maximumFractionDigits:1})}
   function renderDegreeOverview(){
-    const years=[...new Set(state.disciplines.map(d=>d.year).filter(Number.isInteger))].sort((a,b)=>a-b);
-    if(!years.length){$('degreeYearOverview').innerHTML='<p class="hint">Add disciplines and assign years to build the degree overview.</p>';return;}
-    $('degreeYearOverview').innerHTML=years.map(year=>{
-      const ds=state.disciplines.filter(d=>d.year===year),s1=ectsFor(ds,'semester-1'),s2=ectsFor(ds,'semester-2'),full=ectsFor(ds,'full-year'),ects=s1+s2+full,target=ds.reduce((sum,d)=>sum+d.weeklyHours,0),scheduled=state.slots.filter(s=>ds.some(d=>d.id===s.disciplineId)).reduce((sum,s)=>sum+s.duration,0);
-      const complete=target>0&&scheduled>=target;
-      return '<div class="degree-year-row"><strong>Year '+year+'</strong><span>'+ds.length+' disciplines</span><span>'+fmtEcts(s1)+' S1 ECTS</span><span>'+fmtEcts(s2)+' S2 ECTS</span><span>'+fmtEcts(full)+' full-year ECTS</span><b>'+fmtEcts(ects)+' total ECTS</b><span>'+hours(scheduled)+' / '+hours(target)+' weekly</span><span class="year-status '+(complete?'complete':'incomplete')+'">'+(complete?'Weekly timetable complete':'Still needs scheduling')+'</span></div>';
+    const overview=TimetableDomain.yearOverview(state.disciplines,state.slots);
+    const rows=overview.years.map(row=>{
+      const e=row.ects;
+      const status=part=>part.target===0?'No weekly target':part.complete?'Complete':'Needs scheduling';
+      return '<div class="degree-year-row"><strong>Year '+row.year+'</strong><span>'+row.disciplines+' disciplines</span><span>'+fmtEcts(e.semester1)+' S1 ECTS</span><span>'+fmtEcts(e.semester2)+' S2 ECTS</span><span>'+fmtEcts(e.fullYear)+' full-year ECTS</span><b>'+fmtEcts(e.total)+' total ECTS</b><span>S1 '+hours(row.semester1.scheduled)+' / '+hours(row.semester1.target)+'</span><span class="year-status '+(row.semester1.complete?'complete':'incomplete')+'">'+status(row.semester1)+'</span><span>S2 '+hours(row.semester2.scheduled)+' / '+hours(row.semester2.target)+'</span><span class="year-status '+(row.semester2.complete?'complete':'incomplete')+'">'+status(row.semester2)+'</span></div>';
     }).join('');
+    const unassigned=overview.unassigned;
+    const unassignedRow=unassigned.disciplines?'<div class="degree-year-row unassigned-year-row"><strong>Unassigned year</strong><span>'+unassigned.disciplines+' disciplines</span><span>'+fmtEcts(unassigned.ects.semester1)+' S1 ECTS</span><span>'+fmtEcts(unassigned.ects.semester2)+' S2 ECTS</span><span>'+fmtEcts(unassigned.ects.fullYear)+' full-year ECTS</span><b>'+fmtEcts(unassigned.ects.total)+' total ECTS</b><span>Assign a year for progress tracking</span></div>':'';
+    $('degreeYearOverview').innerHTML=rows||unassignedRow?rows+unassignedRow:'<p class="hint">Add disciplines to build the degree overview.</p>';
   }
   function render(){
     renderYearFilter();
@@ -63,8 +60,8 @@
     const listed=listedDisciplines();
     $('disciplineCount').textContent=listed.length;
     const shownDisciplines=visibleDisciplines(),shownSlots=visibleSlots();
-    const total=shownSlots.reduce((a,s)=>a+s.duration,0),target=shownDisciplines.reduce((a,d)=>a+d.weeklyHours,0);
-    $('scheduledTotal').textContent=hours(total);$('targetTotal').textContent=hours(target);$('remainingTotal').textContent=hours(Math.max(0,target-total));
+    const stats=TimetableDomain.semesterStats(state.disciplines,state.slots,{year:calendarYear==='all'?null:Number(calendarYear),semester:calendarSemester});
+    $('scheduledTotal').textContent=hours(stats.scheduled);$('targetTotal').textContent=hours(stats.target);$('remainingTotal').textContent=hours(stats.remaining);
     $('disciplineList').innerHTML=listed.length?listed.map(d=>{const done=state.slots.filter(s=>s.disciplineId===d.id).reduce((a,s)=>a+s.duration,0);return '<div class="discipline-entry"><button class="discipline-item '+(selectedDisciplineId===d.id?'active':'')+'" data-discipline="'+escapeHtml(d.id)+'"><i class="swatch tone-'+d.color+'"></i><span class="discipline-meta"><span class="discipline-name">'+escapeHtml(d.name)+'</span><span class="discipline-hours">'+hours(done)+' / '+hours(d.weeklyHours)+' scheduled</span></span></button></div>'}).join(''):'<p class="hint">No disciplines yet. Add your first one above.</p>';
     placeDisciplineEditor(selectedDisciplineId);
     renderTimetable();
