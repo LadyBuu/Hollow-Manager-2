@@ -303,3 +303,6 @@ Implemented rules:
 Ten executable domain tests now cover the rules above. Twelve TODO tests remain for browser rendering, autosave, storage failures, editor startup and import/export behaviour. The GitHub Actions regression workflow is being used to run the suite; the final run result must be checked before treating this phase as verified.
 
 Remaining Phase 1/2 work: make legacy out-of-range sessions visible or report them, avoid hiding multiple sessions in one grid cell, refresh summaries on autosave, harden storage writes, and make import matching/scoping transactional and report skipped records. No stored-data schema or local-storage key was changed.
+
+
+Phase 1 verification update: GitHub Actions completed successfully on 2026-12-07. The repository test run reported 70 tests total, 58 passed, 0 failed and 12 TODO. This includes 10 executable timetable domain tests. The existing theme-count test was also corrected from 20 to 21 to match the currently supported theme list. Browser-level verification has not yet been performed.
