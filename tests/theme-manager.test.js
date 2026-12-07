@@ -120,8 +120,8 @@ test('clearing the saved preference returns to the system theme', function() {
     assert.equal(storage['hollow-manager-theme'], undefined);
 });
 
-test('picker exposes all twenty supported themes', function() {
+test('picker exposes all twenty-one supported themes', function() {
     const { manager } = createHarness();
-    assert.equal(manager.getThemes().length, 20);
-    assert.equal(new Set(manager.getThemes().map(function(theme) { return theme.value; })).size, 20);
+    assert.equal(manager.getThemes().length, 21);
+    assert.equal(new Set(manager.getThemes().map(function(theme) { return theme.value; })).size, 21);
 });
