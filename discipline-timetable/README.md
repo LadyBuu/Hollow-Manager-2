@@ -23,14 +23,17 @@ Open `index.html` in a browser. Data is saved in that browser's local storage, i
 
 The current implementation is under review. Until the issues in the repository [audit](../AUDIT.md) are fixed:
 
-- Weekly-hour completion figures can combine Semester 1 and Semester 2 obligations and should not be treated as reliable per-semester completion.
-- Unassigned-year disciplines contribute to the global ECTS total but are not represented in a dedicated row in the year overview.
-- The timetable grid is fixed to a 07:00–23:00 display range, while validation accepts a wider range.
+- Browser interaction, local-storage failure handling and import/replace workflows still need dedicated regression coverage.
+- The timetable grid is fixed to 07:00–23:00; newly saved sessions are now validated against that same range, but legacy/imported out-of-range entries still need rendering treatment.
 - Multiple sessions starting in the same grid cell are not all guaranteed to be visible.
 - Import matching is name-based and conflicting imported sessions may be skipped without a detailed report.
 - Storage errors are not consistently surfaced to the user, despite the automatic-save status text.
 
 These are known audit findings, not intended behaviour.
+
+## Scheduling rules
+
+The shared rules live in `domain.js` and are used by both the browser app and Node regression tests. Weekly targets and scheduled hours are calculated in the selected semester context. Full-year disciplines count in both semester views, while their ECTS count once in the degree total. Unassigned-year disciplines appear in year-specific views and have a separate row in the degree overview. Sessions conflict only when their year scope and semester scope overlap; full-year sessions overlap either semester. New sessions must fit within 07:00–23:00 and start on a half-hour boundary.
 
 ## Regression tests
 
