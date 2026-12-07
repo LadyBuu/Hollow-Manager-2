@@ -285,3 +285,21 @@ The documentation changes accompanying this audit add a root project guide and c
 This review inspected the current default-branch source and repository structure through GitHub. It did not execute the application in a real browser, inspect the user's local browser storage, or verify a deployed hosting environment. No claim is made that every main-app feature is broken. Findings about the standalone timetable's arithmetic and rendering are based on direct inspection of its current implementation; runtime-only issues should be confirmed with the regression tests added in Phase 0.
 
 **Do not treat this audit as a statement that fixes have been implemented.** It is the baseline and ordered plan for the next implementation pass.
+
+
+## Phase 1 implementation update (2026-12-07)
+
+The first domain extraction is now committed. `discipline-timetable/domain.js` is a dependency-free module loaded before the browser UI and imported by Node tests. The app now delegates session conflict checks, semester progress calculations, ECTS totals and year overview calculations to this shared module.
+
+Implemented rules:
+
+- Semester 1 and Semester 2 weekly targets are calculated independently.
+- Full-year disciplines contribute their weekly target and scheduled hours to both semester views, but their ECTS are counted once in the degree total.
+- Unassigned-year disciplines remain included in year-specific views, and their credits are now shown in a separate overview row.
+- Semester 1 and Semester 2 sessions at the same time do not conflict. A full-year session conflicts with either semester in the same year.
+- Unassigned-year sessions conflict with other unassigned-year sessions, but do not block year-assigned schedules.
+- New sessions are validated against the displayed 07:00–23:00 range and half-hour start boundaries.
+
+Ten executable domain tests now cover the rules above. Twelve TODO tests remain for browser rendering, autosave, storage failures, editor startup and import/export behaviour. The GitHub Actions regression workflow is being used to run the suite; the final run result must be checked before treating this phase as verified.
+
+Remaining Phase 1/2 work: make legacy out-of-range sessions visible or report them, avoid hiding multiple sessions in one grid cell, refresh summaries on autosave, harden storage writes, and make import matching/scoping transactional and report skipped records. No stored-data schema or local-storage key was changed.
