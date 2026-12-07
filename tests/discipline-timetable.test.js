@@ -38,13 +38,19 @@ test('includes full-year disciplines in both semester progress views without dou
   const s2=D.semesterStats(disciplines,slots,{year:1,semester:'semester-2'});
   assert.ok(s1.disciplines.some(d=>d.id==='c'));
   assert.ok(s2.disciplines.some(d=>d.id==='c'));
-  assert.deepEqual(D.ectsTotals(disciplines.filter(d=>d.year===1)),{semester1:6,semester2:6,fullYear:12,total:24});\n  const year=D.yearOverview(disciplines,slots).years.find(row=>row.year===1);\n  assert.equal(year.ects.semester1Total,18); // S1 disciplines plus full-year disciplines\n  assert.equal(year.ects.semester2Total,18); // S2 disciplines plus full-year disciplines\n  assert.equal(year.ects.total,24); // full-year credits counted once in the degree total
+  assert.deepEqual(D.ectsTotals(disciplines.filter(d=>d.year===1)),{semester1:6,semester2:6,fullYear:12,total:24});
+  const year=D.yearOverview(disciplines,slots).years.find(row=>row.year===1);
+  assert.equal(year.ects.semester1Total,18); // S1 disciplines plus full-year disciplines
+  assert.equal(year.ects.semester2Total,18); // S2 disciplines plus full-year disciplines
+  assert.equal(year.ects.total,24); // full-year credits counted once in the degree total
 });
 
 test('shows unassigned-year disciplines and credits in a clearly labelled overview group',()=>{
   const overview=D.yearOverview(disciplines,slots);
   assert.equal(overview.unassigned.disciplines,1);
-  assert.equal(overview.unassigned.ects.total,3);\n  assert.equal(overview.unassigned.ects.semester1Total,3);\n  assert.equal(overview.unassigned.ects.semester2Total,0);
+  assert.equal(overview.unassigned.ects.total,3);
+  assert.equal(overview.unassigned.ects.semester1Total,3);
+  assert.equal(overview.unassigned.ects.semester2Total,0);
   assert.deepEqual(overview.years.map(x=>x.year),[1,2]);
 });
 
@@ -169,6 +175,15 @@ test('standalone HTML loads domain, persistence and app in dependency order',()=
   assert.match(html,/id="storageStatus"/);assert.match(html,/id="importPreview"/);assert.match(html,/id="characterSemester" required/);
 });
 
+
+test('remembers the selected calendar year and semester across reloads',()=>{
+ const source=readFileSync(new URL('../discipline-timetable/app.js',import.meta.url),'utf8');
+ assert.match(source,/const VIEW_KEY = 'discipline-timetable-view-v1'/);
+ assert.match(source,/calendarView = loadCalendarView\(\)/);
+ assert.match(source,/localStorage\.setItem\(VIEW_KEY,JSON\.stringify\(\{year:calendarYear,semester:calendarSemester\}\)\)/);
+ assert.match(source,/calendarSemester=e\.target\.value;saveCalendarView\(\)/);
+ assert.match(source,/calendarYear=e\.target\.value;saveCalendarView\(\)/);
+});
 
 test('initialises EMPTY_STATE before the first loadState call',()=>{
  const source=readFileSync(new URL('../discipline-timetable/app.js',import.meta.url),'utf8');
