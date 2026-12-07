@@ -331,3 +331,19 @@ Phase 2 verification update: GitHub Actions passed on the final Phase 2 code com
 
 
 Final Phase 2 verification: GitHub Actions passed on commit `5b4d3c6d0ec5ee4d1206c2a9193339f168f51da4` on 2026-12-07. The suite reported 76 tests, 68 passed, 0 failed and 8 TODO. Static smoke tests now parse the browser scripts and verify standalone script dependency order. Version 1 remains the active data schema; unknown, zero and malformed versions are rejected. No schema migration was needed because the stored format and key were preserved.
+
+
+## Phase 3 implementation update (2026-12-07)
+
+Phase 3 targeted main-app boot reliability, mutation failure handling and PWA shell coverage.
+
+Implemented:
+
+- Added `tests/app-shell-integrity.test.js`. It checks that all local scripts/stylesheets referenced by the root `index.html` exist, are unique, are included in the service-worker shell, and that every declared cache path exists.
+- Added explicit ordering checks for ActivityLog → MutationPipeline → Database → DataLoader/TabManager → Bootstrap → app shell, plus checks that every `Bootstrap.REQUIRED_MODULES` file is loaded before bootstrap and that dependency scripts remain synchronous.
+- Audited the service-worker shell against the live entry point: all 206 local scripts and 18 stylesheets are covered. Extended offline precaching to the standalone Discipline Timetable assets and bumped the cache from `hollow-manager-shell-v11` to `v12` so installed clients refresh the shell.
+- Reviewed the existing mutation pipeline and its regression harness. Added tests proving that `saveData()` returning `false` rolls back and never emits a success notification, and that a post-save UI callback failure does not roll back data that has already persisted.
+- Added `js/docs/BOOT_SEQUENCE.md` as the current source of truth for script/style order and PWA cache coverage. Replaced stale script-order blocks in both architecture documents with references to that verified sequence.
+- Corrected the root README's obsolete statement that the standalone timetable has no automated tests.
+
+Verification: GitHub Actions passed on the Phase 3 implementation commit `d6756f41748f7ce7dc74973e8b8af267637418a5`, with 84 tests total, 76 passed, 0 failed and 8 existing browser-level TODOs. This is static repository integrity and unit-test verification. It does not claim that a real browser install/offline cycle or visual mobile/theme review has been performed.
