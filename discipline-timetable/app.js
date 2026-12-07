@@ -62,12 +62,16 @@
     $('ectsTotal').textContent=fmtEcts(allEcts);
     renderDegreeOverview();
     const listed=listedDisciplines();
+    const activeElement=document.activeElement,editorHadFocus=disciplineEditorElement.contains(activeElement),focusedFieldId=editorHadFocus?activeElement.id:null;
+    let selection=null;try{if(editorHadFocus&&typeof activeElement.selectionStart==='number')selection=[activeElement.selectionStart,activeElement.selectionEnd]}catch(e){}
+    if(disciplineEditorElement.parentNode)disciplineEditorElement.parentNode.removeChild(disciplineEditorElement);
     $('disciplineCount').textContent=listed.length;
     const shownDisciplines=visibleDisciplines(),shownSlots=visibleSlots();
     const stats=TimetableDomain.semesterStats(state.disciplines,state.slots,{year:calendarYear==='all'?null:Number(calendarYear),semester:calendarSemester});
     $('scheduledTotal').textContent=hours(stats.scheduled);$('targetTotal').textContent=hours(stats.target);$('remainingTotal').textContent=hours(stats.remaining);
     $('disciplineList').innerHTML=listed.length?listed.map(d=>{const done=state.slots.filter(s=>s.disciplineId===d.id).reduce((a,s)=>a+s.duration,0);return '<div class="discipline-entry"><button class="discipline-item '+(selectedDisciplineId===d.id?'active':'')+'" data-discipline="'+escapeHtml(d.id)+'"><i class="swatch tone-'+d.color+'"></i><span class="discipline-meta"><span class="discipline-name">'+escapeHtml(d.name)+'</span><span class="discipline-hours">'+hours(done)+' / '+hours(d.weeklyHours)+' scheduled</span></span></button></div>'}).join(''):'<p class="hint">No disciplines yet. Add your first one above.</p>';
     placeDisciplineEditor(selectedDisciplineId);
+    if(editorHadFocus&&focusedFieldId){const field=$(focusedFieldId);if(field){field.focus({preventScroll:true});if(selection)try{field.setSelectionRange(selection[0],selection[1])}catch(e){}}}
     renderTimetable();
     if(selectedDisciplineId&&!discipline(selectedDisciplineId))selectedDisciplineId=null;
   }
@@ -205,7 +209,7 @@
     if(!persistState(plan.state)){setStorageStatus('Import was not applied because storage failed. Existing data remains unchanged; export the current in-memory plan.',true);return;}
     state=plan.state;pendingImport=null;$('importDialog').close();render();
     const r=plan.report;
-    alert('Import complete\nDisciplines added: '+r.addedDisciplines+'\nDisciplines matched by ID: '+r.matchedDisciplines+'\nSessions added: '+r.addedSessions+'\nSessions removed: '+r.removedSessions+'\nSessions skipped due to conflicts: '+r.skippedSessions);
+    alert('Import complete\nDisciplines added: '+r.addedDisciplines+'\nDisciplines updated: '+r.updatedDisciplines+'\nExisting disciplines matched: '+r.matchedDisciplines+'\nSessions added: '+r.addedSessions+'\nSessions removed: '+r.removedSessions+'\nSessions skipped due to conflicts: '+r.skippedSessions);
   }
   $('replaceImport').addEventListener('click',()=>importData('replace'));$('mergeImport').addEventListener('click',()=>importData('merge'));$('closeImport').addEventListener('click',()=>{$('importDialog').close();pendingImport=null});
   $('themeSelect').addEventListener('change',e=>applyTheme(e.target.value));
