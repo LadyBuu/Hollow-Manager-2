@@ -23,7 +23,7 @@ npm install
 npm test
 ```
 
-The test suite uses Node's built-in test runner. The standalone timetable currently has no dedicated automated test suite; this is tracked in [AUDIT.md](AUDIT.md).
+The test suite uses Node's built-in test runner. It includes regression coverage for the main application's IndexedDB, mutation pipeline, imports/exports, themes and navigation, plus standalone timetable domain and persistence logic and app-shell integrity checks.
 
 ## Data and backups
 
@@ -41,4 +41,6 @@ The main application uses its own persistence layer and JSON import/export tools
 
 ## Current maintenance status
 
-See [AUDIT.md](AUDIT.md) for the repository audit, priority findings, limitations, and phased remediation plan. The audit is a code review baseline, not a claim that all listed fixes have already been applied.
+Phase 1 and Phase 2 of the standalone timetable remediation are implemented. The current regression suite also checks the main app shell's local asset paths, dependency ordering and offline cache coverage. Browser-level visual and deployed-PWA verification remain separate checks.
+
+See [AUDIT.md](AUDIT.md) for the repository audit, priority findings, limitations, and phased remediation plan. See [the verified boot sequence](js/docs/BOOT_SEQUENCE.md) for the current main-app script and stylesheet order, bootstrap dependencies, and service-worker cache contract.
