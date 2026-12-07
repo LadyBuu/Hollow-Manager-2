@@ -26,7 +26,7 @@ The Phase 2 pass hardens persistence and import behaviour, but it does not solve
 - The fixed 07:00–23:00 grid can still misrepresent legacy/imported sessions outside its supported range.
 - Multiple sessions beginning in the same grid cell still need a rendering-level fix.
 - Browser interaction, editor focus and responsive behaviour have not yet been verified in a real browser.
-- Import is planned transactionally and reported, but the UI uses a confirmation/result summary rather than a detailed pre-apply preview of every record.
+- Import is planned transactionally and reported, and the confirmation dialog previews the detected scope, incoming counts, replacement impact and merge conflicts before applying. It does not yet list every individual conflicting record.
 
 ## Scheduling rules
 
