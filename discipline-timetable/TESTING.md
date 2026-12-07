@@ -77,3 +77,6 @@ A fix is not complete because the page looks right once. Each corrected domain r
 
 
 **Phase 2 verification:** GitHub Actions passed on commit `7328e02d06a5830d66331b57ea7449fb10ad1ce2` on 2026-12-07. The suite reported 73 tests, 65 passed, 0 failed and 8 TODO. This verifies the domain and persistence/import helper tests, not browser DOM behaviour. The eight remaining TODOs are browser-specific: same-cell rendering, legacy out-of-range rendering, autosave focus behaviour, invalid editor feedback, in-memory recovery UI, startup editor state, character import mapping UI, and end-to-end degree export/import round-trip.
+
+
+Final Phase 2 verification: GitHub Actions passed on commit `5b4d3c6d0ec5ee4d1206c2a9193339f168f51da4` on 2026-12-07. The suite reported 76 tests, 68 passed, 0 failed and 8 TODO. New static smoke tests parse the browser controller and persistence module and verify that the standalone HTML loads `domain.js`, `persistence.js` and `app.js` in dependency order. This is not a substitute for interactive browser testing.
