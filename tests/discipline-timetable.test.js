@@ -104,3 +104,35 @@ test.todo('previews or reports imported disciplines and sessions that are added,
 test.todo('replaces only the selected timetable scope and preserves data outside that scope');
 test.todo('imports a character schedule without silently assigning an academic year or semester');
 test.todo('keeps exported degree data round-trippable across all years and semesters');
+
+const P=require('../discipline-timetable/persistence.js');
+test('guarded storage reports unavailable reads and failed writes without throwing',()=>{
+  const broken={getItem(){throw new Error('blocked')},setItem(){throw new Error('quota')}};
+  const fallback={version:1,degreeName:'',disciplines:[],slots:[]};
+  assert.equal(P.read(broken,'key',fallback).error.message,'blocked');
+  assert.equal(P.write(broken,'key',fallback).ok,false);
+});
+test('storage writes are read back before being reported successful',()=>{
+  const values=new Map(),storage={setItem(k,v){values.set(k,v)},getItem(k){return values.get(k)||null}};
+  assert.equal(P.write(storage,'plan',{version:1}).ok,true);
+  const mismatch={setItem(){},getItem(){return 'different'}};
+  assert.equal(P.write(mismatch,'plan',{version:1}).ok,false);
+});
+test('imports keep same-name disciplines with different IDs separate',()=>{
+  const current={version:1,degreeName:'',disciplines:[{id:'local',name:'History',year:1,semester:'semester-1'}],slots:[]};
+  const incoming={exportScope:'degree',disciplines:[{id:'foreign',name:'History',year:1,semester:'semester-1'}],slots:[]};
+  const result=P.prepareImport(current,incoming,'merge',p=>p+'_new',()=>false);
+  assert.equal(result.state.disciplines.length,2);assert.equal(result.report.addedDisciplines,1);
+});
+test('degree replace prepares a complete candidate without mutating current state',()=>{
+  const current={version:1,degreeName:'Old',disciplines:[{id:'old',name:'Old'}],slots:[]};
+  const incoming={exportScope:'degree',degreeName:'New',disciplines:[{id:'new',name:'New'}],slots:[]};
+  const result=P.prepareImport(current,incoming,'replace',p=>p+'_id',()=>false);
+  assert.equal(current.degreeName,'Old');assert.equal(result.state.degreeName,'New');assert.deepEqual(result.state.disciplines.map(d=>d.id),['new']);
+});
+test('timetable replace reports removed sessions and preserves other years',()=>{
+  const current={version:1,degreeName:'',disciplines:[{id:'a',name:'A',year:1,semester:'semester-1'},{id:'b',name:'B',year:2,semester:'semester-1'}],slots:[{id:'old-a',disciplineId:'a',day:1,start:'09:00',duration:1},{id:'old-b',disciplineId:'b',day:1,start:'09:00',duration:1}]};
+  const incoming={exportScope:'timetable',scopeYear:1,scopeSemester:'semester-1',disciplines:[{id:'a',name:'A',year:1,semester:'semester-1'}],slots:[{id:'new-a',disciplineId:'a',day:1,start:'09:00',duration:1}]};
+  const result=P.prepareImport(current,incoming,'replace',p=>p+'_new',(a,b)=>a.day===b.day&&a.start===b.start);
+  assert.equal(result.report.removedSessions,1);assert.equal(result.state.slots.some(s=>s.id==='old-b'),true);assert.equal(result.report.addedSessions,1);
+});
