@@ -4,7 +4,7 @@
 
 The timetable has executable domain and persistence/import tests in `tests/discipline-timetable.test.js`. The browser controller and persistence module are also syntax-checked, and the standalone HTML script dependency order is checked.
 
-The latest repository-wide GitHub Actions run, on 2026-12-07, passed with **84 tests total, 76 passed, 0 failed and 8 TODO**. The eight TODOs below are deliberately outstanding browser-level acceptance checks. They are not passing tests.
+The latest repository-wide GitHub Actions run, on 2026-12-07, passed with **84 tests total, 76 passed, 0 failed and 8 TODO**. The automated suite also guards the startup initialization order that previously caused an `EMPTY_STATE` temporal-dead-zone crash. The eight TODOs below are deliberately outstanding browser-level acceptance checks. They are not passing tests.
 
 Run the suite from the repository root:
 
@@ -28,6 +28,7 @@ The timetable tests cover:
 - Rejection of unsupported data schema versions.
 - JavaScript syntax for the standalone controller and persistence module.
 - Correct script dependency order in the standalone HTML.
+- `EMPTY_STATE` is initialised before the startup call to `loadState()`.
 
 The main application also has `tests/app-shell-integrity.test.js`, which verifies local entry-point assets, service-worker cache coverage, critical script ordering and Bootstrap dependency registration.
 
