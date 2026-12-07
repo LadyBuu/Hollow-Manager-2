@@ -193,3 +193,13 @@ test('initialises EMPTY_STATE before the first loadState call',()=>{
  assert.ok(stateInitialisation>=0,'initial state is loaded');
  assert.ok(declaration<stateInitialisation,'EMPTY_STATE must be initialised before loadState is invoked');
 });
+test('discipline autosave does not rebuild the editor for existing records',()=>{
+ const source=readFileSync(new URL('../discipline-timetable/app.js',import.meta.url),'utf8');
+ const start=source.indexOf('  function autosaveDiscipline(){');
+ const end=source.indexOf("\n  $('disciplineForm').addEventListener",start);
+ const body=source.slice(start,end);
+ assert.ok(start>=0&&end>start,'autosave function can be isolated');
+ assert.match(body,/if\(isNew\)render\(\)/);
+ assert.match(body,/else refreshDisciplineSummaries\(d\)/);
+ assert.doesNotMatch(body,/\n\s*render\(\);\s*\n\s*\$\('disciplineSaveStatus'\)/);
+});
