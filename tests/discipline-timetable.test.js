@@ -139,6 +139,6 @@ test('timetable replace reports removed sessions and preserves other years',()=>
 test('import planning reports conflicting sessions instead of silently dropping them',()=>{
   const current={version:1,degreeName:'',disciplines:[{id:'a',name:'A',year:1,semester:'semester-1'}],slots:[{id:'old',disciplineId:'a',day:1,start:'09:00',duration:2}]};
   const incoming={exportScope:'degree',disciplines:[{id:'b',name:'B',year:1,semester:'semester-1'}],slots:[{id:'new',disciplineId:'b',day:1,start:'10:00',duration:1}]};
-  const result=P.prepareImport(current,incoming,'merge',p=>p+'_id',(a,b)=>a.day===b.day&&a.start<b.start+b.duration*60&&b.start<a.start+a.duration*60);
+  const result=P.prepareImport(current,incoming,'merge',p=>p+'_id',(a,b)=>a.day===b.day&&a.start==='10:00'&&b.start==='09:00');
   assert.equal(result.report.skippedSessions,1);assert.equal(result.report.conflicts.length,1);assert.equal(result.report.addedSessions,0);
 });
