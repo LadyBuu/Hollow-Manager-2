@@ -139,16 +139,33 @@
   $('disciplineTypeFilter').addEventListener('change',e=>{disciplineTypeFilter=e.target.value;render()});
   $('degreeName').addEventListener('change',e=>{state.degreeName=e.target.value.trim();persistState();});
   $('disciplineList').addEventListener('click',e=>{const b=e.target.closest('[data-discipline]');if(!b)return;const id=b.dataset.discipline;if(selectedDisciplineId===id&&!disciplineEditorElement.hidden){selectedDisciplineId=null;disciplineEditorElement.hidden=true;render()}else openDiscipline(id)});
+  function refreshDisciplineSummaries(d){
+    $('ectsTotal').textContent=fmtEcts(state.disciplines.reduce((sum,item)=>sum+item.credits,0));
+    renderDegreeOverview();
+    const card=Array.from($('disciplineList').querySelectorAll('[data-discipline]')).find(el=>el.dataset.discipline===d.id);
+    if(card){
+      card.querySelector('.discipline-name').textContent=d.name;
+      const done=state.slots.filter(s=>s.disciplineId===d.id).reduce((sum,s)=>sum+s.duration,0);
+      card.querySelector('.discipline-hours').textContent=hours(done)+' / '+hours(d.weeklyHours)+' scheduled';
+      card.querySelector('.swatch').className='swatch tone-'+d.color;
+    }
+    const stats=TimetableDomain.semesterStats(state.disciplines,state.slots,{year:calendarYear==='all'?null:Number(calendarYear),semester:calendarSemester});
+    $('scheduledTotal').textContent=hours(stats.scheduled);$('targetTotal').textContent=hours(stats.target);$('remainingTotal').textContent=hours(stats.remaining);
+    renderTimetable();
+  }
   function autosaveDiscipline(){
     const name=$('disciplineName').value.trim(),weeklyHours=number($('disciplineHours').value),yearValue=$('disciplineYear').value.trim(),year=yearValue?Number(yearValue):null;
     if(!name){$('disciplineSaveStatus').textContent='Enter a name to save this discipline.';return}
     if(weeklyHours<0||weeklyHours>60){$('disciplineSaveStatus').textContent='Weekly hours must be between 0 and 60.';return}
     if(year!==null&&(!Number.isInteger(year)||year<1)){$('disciplineSaveStatus').textContent='Year must be a whole number greater than zero.';return}
     const values={name,weeklyHours,year,semester:$('disciplineSemester').value,classType:$('disciplineType').value,credits:Math.max(0,number($('disciplineCredits').value)),color:$('disciplineColor').value};
-    let d=discipline(selectedDisciplineId);
+    let d=discipline(selectedDisciplineId),isNew=!d;
     if(d)Object.assign(d,values);
     else{d={id:uid('disc'),...values};state.disciplines.push(d);selectedDisciplineId=d.id;$('deleteDisciplineBtn').hidden=false;$('editorTitle').textContent='Edit discipline'}
-    render();
+    // Only the first keystroke that creates a new record needs a full list render.
+    // Subsequent keystrokes update dependent summaries in place, leaving the input DOM untouched.
+    if(isNew)render();
+    else refreshDisciplineSummaries(d);
     $('disciplineSaveStatus').textContent=persistState()?'Saved automatically':'Not saved. Your edits are still in memory; export a backup before closing.';
   }
   $('disciplineForm').addEventListener('input',autosaveDiscipline);
