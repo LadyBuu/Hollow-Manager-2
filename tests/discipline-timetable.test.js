@@ -203,3 +203,18 @@ test('discipline autosave does not rebuild the editor for existing records',()=>
  assert.match(body,/else refreshDisciplineSummaries\(d\)/);
  assert.doesNotMatch(body,/\n\s*render\(\);\s*\n\s*\$\('disciplineSaveStatus'\)/);
 });
+test('provides a degree library, separate degree creation and all-data export',()=>{
+ const app=readFileSync(new URL('../discipline-timetable/app.js',import.meta.url),'utf8');
+ const html=readFileSync(new URL('../discipline-timetable/index.html',import.meta.url),'utf8');
+ assert.match(app,/const LIBRARY_KEY = 'discipline-timetable-library-v1'/);
+ assert.match(app,/function loadDegreeLibrary\(current\)/);
+ assert.match(app,/function createDegree\(name\)/);
+ assert.match(app,/function switchDegree\(id\)/);
+ assert.match(app,/function exportAllData\(\)/);
+ assert.match(app,/exportScope:'all-data'/);
+ assert.match(html,/id="manageDegreesBtn"/);
+ assert.match(html,/id="degreeLibraryList"/);
+ assert.match(html,/id="newDegreeName"/);
+ assert.match(html,/id="exportAllDataBtn"/);
+ assert.match(html,/id="exportDegreeBtn"/);
+});
