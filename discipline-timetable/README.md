@@ -8,7 +8,8 @@ Open `index.html` in a browser. Data is saved in that browser's local storage, i
 
 ## Features currently implemented
 
-- Name a degree plan and store disciplines across multiple academic years.
+- Manage multiple independent degree plans in the degree library. Create, reopen and delete plans without mixing their disciplines or sessions. Existing single-degree browser data is migrated into the library on first load.
+- Name each degree plan and store disciplines across multiple academic years.
 - Create, edit and delete disciplines with year, semester, common/optional type, ECTS credits, weekly hours and colour.
 - Filter the discipline list by year, semester and class type. Disciplines without an assigned year appear in year filters.
 - Show a degree-wide ECTS total and a year overview with separate Semester 1 and Semester 2 totals (including full-year disciplines in each semester), plus a degree total that counts full-year credits only once.
@@ -16,7 +17,7 @@ Open `index.html` in a browser. Data is saved in that browser's local storage, i
 - Add sessions to any day with a start time and duration; edit or delete sessions by clicking them.
 - Validate session overlaps according to the current year/semester rules.
 - Track scheduled duration against weekly-hour targets.
-- Export the selected timetable scope or the whole degree plan.
+- Export the selected timetable scope, the currently open degree, or all saved degree plans in one backup file.
 - Import timetable/degree JSON exports and Hollow Blades character schedule text exports.
 
 ## Known limitations
@@ -34,7 +35,7 @@ The shared rules live in `domain.js` and are used by both the browser app and No
 
 ## Persistence and imports
 
-`persistence.js` centralises guarded local-storage reads/writes and import planning. Writes are read back before being reported as successful. A failed write leaves the current in-memory plan intact and displays a warning; the existing Export whole degree control remains available as a recovery route. The storage key and data version remain `discipline-timetable-v1` / version 1, so existing plans are not migrated or rewritten into a new schema. Unknown, zero and malformed schema versions are rejected rather than silently normalised.
+The degree library is stored separately from the active plan in browser local storage. The `Degrees` control opens the library, where plans can be created, switched and deleted. `Export current degree` exports only the open plan; `Export all data` exports every saved plan and records which one was active. The first library load migrates the existing single-plan storage into a one-entry library without discarding it.\n\n`persistence.js` centralises guarded local-storage reads/writes and import planning. Writes are read back before being reported as successful. A failed write leaves the current in-memory plan intact and displays a warning; the existing Export whole degree control remains available as a recovery route. The storage key and data version remain `discipline-timetable-v1` / version 1, so existing plans are not migrated or rewritten into a new schema. Unknown, zero and malformed schema versions are rejected rather than silently normalised.
 
 Imports are prepared against a cloned candidate state. Degree Replace replaces the whole plan; timetable Replace removes sessions only from the exported year/semester scope while preserving other years and semesters. Merge/replace matching uses stable discipline IDs, not names, so distinct same-name disciplines remain distinct. The result reports added, updated, matched, removed and conflict-skipped records. The candidate is persisted and verified before it replaces the live in-memory state.
 
@@ -54,7 +55,7 @@ Phase 1 extracted scheduling/domain logic into a dependency-free module. Phase 2
 
 ## Data format
 
-Exports contain `degreeName`, `disciplines` and `slots`, plus `exportScope`. Timetable exports also record `scopeYear` and `scopeSemester`; degree exports contain every year.
+Current-degree exports contain `degreeName`, `disciplines` and `slots`, plus `exportScope`. All-data exports use `exportScope: all-data` and contain a `degrees` array of independently stored plans plus `activeDegreeId`. Timetable exports also record `scopeYear` and `scopeSemester`; degree exports contain every year.
 
 A discipline has an `id`, `name`, `year`, `semester`, `classType`, `credits`, `weeklyHours` and `color`. A slot has an `id`, `disciplineId`, `day` (Monday = 1 through Sunday = 7), `start` (24-hour HH:MM) and `duration` (hours).
 
