@@ -5,6 +5,7 @@
   const STORAGE_KEY = 'discipline-timetable-v1';
   const THEME_KEY = 'discipline-timetable-theme-v1';
   const VIEW_KEY = 'discipline-timetable-view-v1';
+  const LIBRARY_KEY = 'discipline-timetable-library-v1';
   const THEMES = ['dark','light','vaporwave','pastel','carnival','maximal','gits','stained-glass','stained-glass-dark','deco-nouveau','grotesque','illuminated','discowing','choc-cake','dada','ukiyo-e','brutalist','orchestrion','rococo','nautical-tile','dating-sim'];
   const $ = id => document.getElementById(id);
   const EMPTY_STATE={version:1,degreeName:'',disciplines:[],slots:[]};
@@ -12,13 +13,68 @@
   const disciplineEditorElement = $('disciplineEditor');
   let state = loadState(), selectedDisciplineId = null, editingSlotId = null, pendingImport = null, calendarView = loadCalendarView(), calendarSemester = calendarView.semester, calendarYear = calendarView.year, disciplineYearFilter = 'all', disciplineSemesterFilter = 'all', disciplineTypeFilter = 'all';
 
+  let degreeLibrary = loadDegreeLibrary(state);
+  function loadDegreeLibrary(current){
+    try{
+      const saved=JSON.parse(localStorage.getItem(LIBRARY_KEY)||'null');
+      if(saved&&saved.version===1&&Array.isArray(saved.degrees)&&saved.degrees.length){
+        const degrees=saved.degrees.filter(d=>d&&typeof d.id==='string'&&d.plan&&Array.isArray(d.plan.disciplines)&&Array.isArray(d.plan.slots)).map(d=>({id:d.id,name:String(d.name||d.plan.degreeName||'Untitled degree'),plan:normalize(d.plan)}));
+        if(degrees.length)return {version:1,activeId:degrees.some(d=>d.id===saved.activeId)?saved.activeId:degrees[0].id,degrees};
+      }
+    }catch(e){setStorageStatus('Could not read the degree library. Your previous single-degree plan is still available.',true);}
+    const first={id:uid('degree'),name:current.degreeName||'My degree',plan:TimetableStorage.clone(current)};
+    const library={version:1,activeId:first.id,degrees:[first]};
+    try{localStorage.setItem(LIBRARY_KEY,JSON.stringify(library));}catch(e){setStorageStatus('Could not initialise the degree library. Export a backup before changing degrees.',true);}
+    return library;
+  }
+  function saveDegreeLibrary(){
+    try{localStorage.setItem(LIBRARY_KEY,JSON.stringify(degreeLibrary));return true;}
+    catch(e){setStorageStatus('The degree library could not be saved. Export all data before leaving this page.',true);return false;}
+  }
+  function activeDegree(){return degreeLibrary.degrees.find(d=>d.id===degreeLibrary.activeId);}
+  function syncActiveDegree(next=state){
+    const active=activeDegree();if(!active)return false;
+    active.plan=TimetableStorage.clone(next);active.name=String(next.degreeName||active.name||'Untitled degree');
+    return saveDegreeLibrary();
+  }
+  function renderDegreeManager(){
+    $('degreeLibraryList').innerHTML=degreeLibrary.degrees.map(d=>'<div class="degree-library-entry"><button type="button" class="degree-library-choice '+(d.id===degreeLibrary.activeId?'active':'')+'" data-open-degree="'+escapeHtml(d.id)+'"><strong>'+escapeHtml(d.name||'Untitled degree')+'</strong><span>'+(d.plan.disciplines?.length||0)+' disciplines · '+(d.plan.slots?.length||0)+' sessions</span>'+(d.id===degreeLibrary.activeId?'<em>Currently open</em>':'')+'</button><button type="button" class="button danger small" data-delete-degree="'+escapeHtml(d.id)+'" '+(degreeLibrary.degrees.length===1?'disabled':'')+'>Delete</button></div>').join('')||'<p class="hint">No saved degrees yet.</p>';
+  }
+  function openDegreeManager(){renderDegreeManager();$('degreeDialog').showModal();}
+  function switchDegree(id){
+    const target=degreeLibrary.degrees.find(d=>d.id===id);if(!target)return;
+    syncActiveDegree(state);
+    degreeLibrary.activeId=id;
+    state=TimetableStorage.clone(target.plan);
+    selectedDisciplineId=null;editingSlotId=null;disciplineEditorElement.hidden=true;
+    persistState(state);saveDegreeLibrary();
+    $('degreeDialog').close();render();
+    setStorageStatus('Opened '+(target.name||'degree')+'. Changes save separately from other degree plans.');
+  }
+  function createDegree(name){
+    const clean=String(name||'').trim();if(!clean){alert('Enter a name for the new degree.');return;}
+    syncActiveDegree(state);
+    const entry={id:uid('degree'),name:clean,plan:{version:1,degreeName:clean,disciplines:[],slots:[]}};
+    degreeLibrary.degrees.push(entry);degreeLibrary.activeId=entry.id;state=TimetableStorage.clone(entry.plan);
+    selectedDisciplineId=null;editingSlotId=null;disciplineEditorElement.hidden=true;
+    if(!persistState(state)||!saveDegreeLibrary()){alert('The new degree could not be safely saved. Export all data before continuing.');return;}
+    $('newDegreeName').value='';renderDegreeManager();$('degreeDialog').close();render();
+  }
+  function deleteDegree(id){
+    if(degreeLibrary.degrees.length<=1){alert('Keep at least one degree plan.');return;}
+    const target=degreeLibrary.degrees.find(d=>d.id===id);if(!target||!confirm('Delete the degree "'+target.name+'" and all its data? This cannot be undone.'))return;
+    degreeLibrary.degrees=degreeLibrary.degrees.filter(d=>d.id!==id);
+    if(degreeLibrary.activeId===id){degreeLibrary.activeId=degreeLibrary.degrees[0].id;state=TimetableStorage.clone(activeDegree().plan);persistState(state);}
+    if(!saveDegreeLibrary())return;
+    renderDegreeManager();render();
+  }
   function loadCalendarView(){try{const saved=JSON.parse(localStorage.getItem(VIEW_KEY)||'{}');return {year:typeof saved.year==='string'?saved.year:'all',semester:['all','semester-1','semester-2'].includes(saved.semester)?saved.semester:'all'};}catch(e){return {year:'all',semester:'all'};}}
   function saveCalendarView(){try{localStorage.setItem(VIEW_KEY,JSON.stringify({year:calendarYear,semester:calendarSemester}));}catch(e){setStorageStatus('Your timetable is saved, but the selected year and semester could not be remembered.',true);}}
   function uid(prefix='id'){return prefix+'_'+Date.now().toString(36)+'_'+Math.random().toString(36).slice(2,8)}
   function number(v){return Number.isFinite(Number(v))?Number(v):0}
   function setStorageStatus(message,error=false){const el=$('storageStatus');if(el){el.textContent=message;el.dataset.state=error?'error':'ok';}}
   function getStorage(){try{return window.localStorage}catch(e){return null}}
-  function persistState(next=state){const result=TimetableStorage.write(getStorage(),STORAGE_KEY,next);setStorageStatus(result.ok?'Saved in this browser':'Could not save. Your changes remain in memory. Export a backup before leaving this page.',!result.ok);return result.ok}
+  function persistState(next=state){const result=TimetableStorage.write(getStorage(),STORAGE_KEY,next);const librarySaved=result.ok?syncActiveDegree(next):false;setStorageStatus(result.ok&&librarySaved?'Saved in this browser':'Could not save all degree data. Your changes remain in memory. Export all data before leaving this page.',!(result.ok&&librarySaved));return result.ok&&librarySaved}
   function loadState(){const result=TimetableStorage.read(getStorage(),STORAGE_KEY,EMPTY_STATE,v=>{TimetableStorage.assertSupportedVersion(v);if(!v||!Array.isArray(v.disciplines)||!Array.isArray(v.slots))throw new Error('Invalid timetable data');return normalize(v)});if(result.error)setStorageStatus('Could not read saved data. Starting with an empty in-memory plan.',true);else setStorageStatus(result.found?'Loaded saved plan from this browser':'Ready. Changes will save in this browser.');return result.state}
   function normalize(v){return {version:1,degreeName:String(v.degreeName||''),disciplines:v.disciplines.filter(x=>x&&typeof x.name==='string').map(x=>({id:String(x.id||uid('disc')),name:x.name.trim(),weeklyHours:Math.max(0,number(x.weeklyHours)),color:COLORS.includes(x.color)?x.color:'lilac',semester:['semester-1','semester-2','full-year'].includes(x.semester)?x.semester:'full-year',classType:x.classType==='optional'?'optional':'common',credits:Math.max(0,number(x.credits)),year:Number.isInteger(Number(x.year))&&Number(x.year)>=1?Number(x.year):null})),slots:(v.slots||[]).filter(x=>x&&v.disciplines.some(d=>String(d.id)===String(x.disciplineId))).map(x=>({id:String(x.id||uid('slot')),disciplineId:String(x.disciplineId),day:Math.min(7,Math.max(1,number(x.day)||1)),start:validTime(x.start)?x.start:'09:00',duration:Math.min(12,Math.max(.5,number(x.duration)||1))}))}}
   function validTime(v){return /^([01]\d|2[0-3]):[0-5]\d$/.test(v||'')}
@@ -137,7 +193,7 @@
   $('disciplineYearFilter').addEventListener('change',e=>{disciplineYearFilter=e.target.value;selectedDisciplineId=null;disciplineEditorElement.hidden=true;render()});
   $('disciplineSemesterFilter').addEventListener('change',e=>{disciplineSemesterFilter=e.target.value;render()});
   $('disciplineTypeFilter').addEventListener('change',e=>{disciplineTypeFilter=e.target.value;render()});
-  $('degreeName').addEventListener('change',e=>{state.degreeName=e.target.value.trim();persistState();});
+  $('degreeName').addEventListener('change',e=>{state.degreeName=e.target.value.trim();const active=activeDegree();if(active)active.name=state.degreeName||'Untitled degree';persistState();});
   $('disciplineList').addEventListener('click',e=>{const b=e.target.closest('[data-discipline]');if(!b)return;const id=b.dataset.discipline;if(selectedDisciplineId===id&&!disciplineEditorElement.hidden){selectedDisciplineId=null;disciplineEditorElement.hidden=true;render()}else openDiscipline(id)});
   function refreshDisciplineSummaries(d){
     $('ectsTotal').textContent=fmtEcts(state.disciplines.reduce((sum,item)=>sum+item.credits,0));
@@ -182,6 +238,7 @@
   $('closeDialog').addEventListener('click',closeSlot);
   function downloadExport(data,filename){const blob=new Blob([JSON.stringify(data,null,2)],{type:'application/json'}),url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download=filename;a.click();URL.revokeObjectURL(url)}
   function exportDegree(){downloadExport({app:'discipline-timetable',version:1,exportScope:'degree',exportedAt:new Date().toISOString(),degreeName:state.degreeName,disciplines:state.disciplines,slots:state.slots},'degree-plan.json')}
+  function exportAllData(){syncActiveDegree(state);downloadExport({app:'discipline-timetable',version:1,exportScope:'all-data',exportedAt:new Date().toISOString(),activeDegreeId:degreeLibrary.activeId,degrees:degreeLibrary.degrees},'all-degree-data.json')}
   function exportCurrentTimetable(){
     const year=calendarYear==='all'?null:Number(calendarYear),semester=calendarSemester;
     const disciplines=state.disciplines.filter(d=>(year===null||d.year===null||d.year===year)&&(semester==='all'||d.semester==='full-year'||d.semester===semester));
@@ -191,6 +248,10 @@
   }
   $('exportTimetableBtn').addEventListener('click',exportCurrentTimetable);
   $('exportDegreeBtn').addEventListener('click',exportDegree);
+  $('exportAllDataBtn').addEventListener('click',exportAllData);
+  $('manageDegreesBtn').addEventListener('click',openDegreeManager);
+  $('createDegreeBtn').addEventListener('click',()=>createDegree($('newDegreeName').value));
+  $('degreeLibraryList').addEventListener('click',e=>{const open=e.target.closest('[data-open-degree]'),del=e.target.closest('[data-delete-degree]');if(open)switchDegree(open.dataset.openDegree);else if(del)deleteDegree(del.dataset.deleteDegree)});
   $('importBtn').addEventListener('click',()=>$('importFile').click());
   function parseCharacterSchedule(text){
     const lines=text.split(/\r?\n/);
