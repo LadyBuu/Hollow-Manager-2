@@ -238,7 +238,7 @@
   $('closeDialog').addEventListener('click',closeSlot);
   function downloadExport(data,filename){const blob=new Blob([JSON.stringify(data,null,2)],{type:'application/json'}),url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download=filename;a.click();URL.revokeObjectURL(url)}
   function exportDegree(){downloadExport({app:'discipline-timetable',version:1,exportScope:'degree',exportedAt:new Date().toISOString(),degreeName:state.degreeName,disciplines:state.disciplines,slots:state.slots},'degree-plan.json')}
-  function exportAllData(){syncActiveDegree(state);downloadExport({app:'discipline-timetable',version:1,exportScope:'all-data',exportedAt:new Date().toISOString(),activeDegreeId:degreeLibrary.activeId,degrees:degreeLibrary.degrees},'all-degree-data.json')}
+  function exportAllData(){if(!syncActiveDegree(state)){alert('Could not save the latest degree data. Export was cancelled to avoid an incomplete backup.');return;}downloadExport({app:'discipline-timetable',version:1,exportScope:'all-data',exportedAt:new Date().toISOString(),activeDegreeId:degreeLibrary.activeId,degrees:degreeLibrary.degrees},'all-degree-data.json')}
   function exportCurrentTimetable(){
     const year=calendarYear==='all'?null:Number(calendarYear),semester=calendarSemester;
     const disciplines=state.disciplines.filter(d=>(year===null||d.year===null||d.year===year)&&(semester==='all'||d.semester==='full-year'||d.semester===semester));
@@ -250,6 +250,7 @@
   $('exportDegreeBtn').addEventListener('click',exportDegree);
   $('exportAllDataBtn').addEventListener('click',exportAllData);
   $('manageDegreesBtn').addEventListener('click',openDegreeManager);
+  $('closeDegreeDialog').addEventListener('click',()=>$('degreeDialog').close());
   $('createDegreeBtn').addEventListener('click',()=>createDegree($('newDegreeName').value));
   $('degreeLibraryList').addEventListener('click',e=>{const open=e.target.closest('[data-open-degree]'),del=e.target.closest('[data-delete-degree]');if(open)switchDegree(open.dataset.openDegree);else if(del)deleteDegree(del.dataset.deleteDegree)});
   $('importBtn').addEventListener('click',()=>$('importFile').click());
