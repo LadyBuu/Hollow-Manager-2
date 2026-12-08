@@ -43,7 +43,7 @@
   function openDegreeManager(){renderDegreeManager();$('degreeDialog').showModal();}
   function switchDegree(id){
     const target=degreeLibrary.degrees.find(d=>d.id===id);if(!target)return;
-    syncActiveDegree(state);
+    if(!syncActiveDegree(state)){alert('Could not save the current degree. Switching was cancelled to protect your changes.');return;}
     degreeLibrary.activeId=id;
     state=TimetableStorage.clone(target.plan);
     selectedDisciplineId=null;editingSlotId=null;disciplineEditorElement.hidden=true;
@@ -53,7 +53,7 @@
   }
   function createDegree(name){
     const clean=String(name||'').trim();if(!clean){alert('Enter a name for the new degree.');return;}
-    syncActiveDegree(state);
+    if(!syncActiveDegree(state)){alert('Could not save the current degree. Creating another degree was cancelled to protect your changes.');return;}
     const entry={id:uid('degree'),name:clean,plan:{version:1,degreeName:clean,disciplines:[],slots:[]}};
     degreeLibrary.degrees.push(entry);degreeLibrary.activeId=entry.id;state=TimetableStorage.clone(entry.plan);
     selectedDisciplineId=null;editingSlotId=null;disciplineEditorElement.hidden=true;
