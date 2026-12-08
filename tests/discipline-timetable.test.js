@@ -235,3 +235,12 @@ test('degree manager and export controls use theme tokens and viewport-contained
  assert.match(css,/#degreeDialog \.degree-dialog-content\{width:100%;min-width:0/);
  assert.match(css,/@media\(max-width:600px\)[\s\S]*?dialog#degreeDialog/);
 });
+
+
+test('toolbar action buttons share the theme picker control baseline and height',()=>{
+ const css=readFileSync(new URL('../discipline-timetable/style.css',import.meta.url),'utf8');
+ assert.match(css,/\.top-actions\{[\s\S]*?align-items:flex-end/);
+ assert.match(css,/\.top-actions \.theme-control\{[\s\S]*?display:grid/);
+ assert.match(css,/\.top-actions \.theme-control select\{[\s\S]*?min-height:40px/);
+ assert.match(css,/\.top-actions>\.button\{[\s\S]*?height:40px[\s\S]*?align-items:center/);
+});
