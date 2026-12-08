@@ -41,7 +41,18 @@
   function renderDegreeManager(){
     $('degreeLibraryList').innerHTML=degreeLibrary.degrees.map(d=>'<div class="degree-library-entry"><button type="button" class="degree-library-choice '+(d.id===degreeLibrary.activeId?'active':'')+'" data-open-degree="'+escapeHtml(d.id)+'"><strong>'+escapeHtml(d.name||'Untitled degree')+'</strong><span>'+(d.plan.disciplines?.length||0)+' disciplines · '+(d.plan.slots?.length||0)+' sessions</span>'+(d.id===degreeLibrary.activeId?'<em>Currently open</em>':'')+'</button><button type="button" class="button danger small" data-delete-degree="'+escapeHtml(d.id)+'" '+(degreeLibrary.degrees.length===1?'disabled':'')+'>Delete</button></div>').join('')||'<p class="hint">No saved degrees yet.</p>';
   }
-  function openDegreeManager(){renderDegreeManager();$('degreeDialog').showModal();}
+  function openDegreeManager(){
+    const dialog=$('degreeDialog');
+    if(!dialog)return;
+    renderDegreeManager();
+    if(dialog.open)return;
+    try{dialog.showModal();}
+    catch(error){
+      // Older/incompatible browsers can fail showModal; keep the manager usable as a non-modal dialog.
+      if(!dialog.open)dialog.setAttribute('open','');
+      setStorageStatus('The degree manager opened without a modal backdrop because this browser does not support the modal dialog API.',true);
+    }
+  }
   function switchDegree(id){
     const target=degreeLibrary.degrees.find(d=>d.id===id);if(!target)return;
     if(!syncActiveDegree(state)){alert('Could not save the current degree. Switching was cancelled to protect your changes.');return;}
@@ -49,7 +60,7 @@
     state=TimetableStorage.clone(target.plan);
     selectedDisciplineId=null;editingSlotId=null;disciplineEditorElement.hidden=true;
     persistState(state);saveDegreeLibrary();
-    $('degreeDialog').close();render();
+    if($('degreeDialog').open)$('degreeDialog').close();render();
     setStorageStatus('Opened '+(target.name||'degree')+'. Changes save separately from other degree plans.');
   }
   function createDegree(name){
@@ -59,7 +70,7 @@
     degreeLibrary.degrees.push(entry);degreeLibrary.activeId=entry.id;state=TimetableStorage.clone(entry.plan);
     selectedDisciplineId=null;editingSlotId=null;disciplineEditorElement.hidden=true;
     if(!persistState(state)||!saveDegreeLibrary()){alert('The new degree could not be safely saved. Export all data before continuing.');return;}
-    $('newDegreeName').value='';renderDegreeManager();$('degreeDialog').close();render();
+    $('newDegreeName').value='';renderDegreeManager();if($('degreeDialog').open)$('degreeDialog').close();render();
   }
   function deleteDegree(id){
     if(degreeLibrary.degrees.length<=1){alert('Keep at least one degree plan.');return;}
@@ -251,7 +262,7 @@
   $('exportDegreeBtn').addEventListener('click',exportDegree);
   $('exportAllDataBtn').addEventListener('click',exportAllData);
   $('manageDegreesBtn').addEventListener('click',openDegreeManager);
-  $('closeDegreeDialog').addEventListener('click',()=>$('degreeDialog').close());
+  $('closeDegreeDialog').addEventListener('click',()=>{const dialog=$('degreeDialog');if(dialog?.open)dialog.close();});
   $('createDegreeBtn').addEventListener('click',()=>createDegree($('newDegreeName').value));
   $('degreeLibraryList').addEventListener('click',e=>{const open=e.target.closest('[data-open-degree]'),del=e.target.closest('[data-delete-degree]');if(open)switchDegree(open.dataset.openDegree);else if(del)deleteDegree(del.dataset.deleteDegree)});
   $('importBtn').addEventListener('click',()=>$('importFile').click());
