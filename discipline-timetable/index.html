@@ -65,7 +65,7 @@
   </main>
   <dialog id="degreeDialog">
     <section class="degree-dialog-content">
-      <div class="dialog-heading"><div><p class="eyebrow">YOUR DEGREE PLANS</p><h2>Manage degrees</h2></div><button type="button" class="icon-button" onclick="document.getElementById('degreeDialog').close()" aria-label="Close">×</button></div>
+      <div class="dialog-heading"><div><p class="eyebrow">YOUR DEGREE PLANS</p><h2>Manage degrees</h2></div><button type="button" class="icon-button" id="closeDegreeDialog" aria-label="Close">×</button></div>
       <p class="hint">Each degree has its own disciplines, years, semesters and timetable. Switching does not merge or overwrite the other plans.</p>
       <div id="degreeLibraryList" class="degree-library-list"></div>
       <div class="new-degree-row"><label>New degree name<input id="newDegreeName" maxlength="100" placeholder="e.g. Bachelor of History"></label><button id="createDegreeBtn" type="button" class="button primary">Create degree</button></div>
