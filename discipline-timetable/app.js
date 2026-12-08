@@ -14,6 +14,7 @@
   let state = loadState(), selectedDisciplineId = null, editingSlotId = null, pendingImport = null, calendarView = loadCalendarView(), calendarSemester = calendarView.semester, calendarYear = calendarView.year, disciplineYearFilter = 'all', disciplineSemesterFilter = 'all', disciplineTypeFilter = 'all';
 
   let degreeLibrary = loadDegreeLibrary(state);
+  state = TimetableStorage.clone(degreeLibrary.degrees.find(d=>d.id===degreeLibrary.activeId)?.plan || state);
   function loadDegreeLibrary(current){
     try{
       const saved=JSON.parse(localStorage.getItem(LIBRARY_KEY)||'null');
