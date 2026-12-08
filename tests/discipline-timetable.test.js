@@ -218,3 +218,20 @@ test('provides a degree library, separate degree creation and all-data export',(
  assert.match(html,/id="exportAllDataBtn"/);
  assert.match(html,/id="exportDegreeBtn"/);
 });
+
+
+test('degree manager modal is guarded and supports a non-modal fallback',()=>{
+ const app=readFileSync(new URL('../discipline-timetable/app.js',import.meta.url),'utf8');
+ assert.match(app,/if\(dialog\.open\)return/);
+ assert.match(app,/dialog\.showModal\(\)/);
+ assert.match(app,/dialog\.setAttribute\('open',''\)/);
+ assert.match(app,/if\(dialog\?\.open\)dialog\.close\(\)/);
+});
+test('degree manager and export controls use theme tokens and viewport-contained sizing',()=>{
+ const css=readFileSync(new URL('../discipline-timetable/style.css',import.meta.url),'utf8');
+ assert.match(css,/\.button\.secondary\{\s*background:var\(--control-bg\)/);
+ assert.match(css,/\.button\.danger\{\s*background:var\(--danger-bg\)/);
+ assert.match(css,/dialog#degreeDialog\{[\s\S]*?width:min\(720px,calc\(100vw - 32px\)\)/);
+ assert.match(css,/#degreeDialog \.degree-dialog-content\{width:100%;min-width:0/);
+ assert.match(css,/@media\(max-width:600px\)[\s\S]*?dialog#degreeDialog/);
+});
