@@ -424,6 +424,7 @@
         _content = document.createElement('div');
         _content.className = 'modal-content wide';
         shell.appendChild(_content);
+        document.body.appendChild(shell);
 
         render();
         window.Modal.modalSetup(shell, close);
