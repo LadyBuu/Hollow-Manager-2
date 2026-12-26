@@ -24,7 +24,7 @@
   }
   function chronology(entry){
     if(entry.date){
-      var iso=String(entry.date).match(/^(\\d{4})-(\\d{2})-(\\d{2})$/);
+      var iso=String(entry.date).match(/^(\d{4})-(\d{2})-(\d{2})$/);
       if(iso){
         var exact=new Date(0);exact.setUTCHours(0,0,0,0);
         exact.setUTCFullYear(Number(iso[1]),Number(iso[2])-1,Number(iso[3]));
