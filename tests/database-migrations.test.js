@@ -487,7 +487,7 @@ test('manual backup saves current state and returns a recoverable backup identif
         }
     };
     const liveData = {
-        _dataVersion: 35,
+        _dataVersion: 36,
         characters: [{ id: 'manual-backup-character' }],
         teams: [], departments: [], tournaments: [], missions: [],
         activities: [], classes: [], locations: [],
