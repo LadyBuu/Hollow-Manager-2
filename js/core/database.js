@@ -3093,9 +3093,9 @@
                 }
 
                 edges.push({
-                    id: 'family_legacy_' +
+                    id: 'family_legacy_' + parentIdStr.length + '_' +
                         encodeURIComponent(parentIdStr) + '_' +
-                        encodeURIComponent(childIdStr),
+                        childIdStr.length + '_' + encodeURIComponent(childIdStr),
                     parentId: parentIdStr,
                     childId: childIdStr,
                     parentType: 'unknown',
