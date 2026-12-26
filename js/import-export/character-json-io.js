@@ -617,6 +617,11 @@
                 container, n
             );
         });
+        // Legacy-only imports are migrated into the structured editor.
+        // If the fragment also supplies nameHistory, that explicit value
+        // is written afterwards and takes precedence.
+        var H = window.CharacterNameHistory;
+        if (H) writeNameHistory(H.migrate({ previousNames: names }));
     }
 
     function writeNameHistory(history) {
