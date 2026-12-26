@@ -15,7 +15,7 @@
  *     - stats as the average of both parents + jitter, clamped
  *     - magic proficiencies as the average + jitter, clamped
  *     - personality fields picked from either parent or the pool
- *     - parentIds set to the two parent IDs
+ *     - no relationship records; CharacterCRUD creates the family edges
  *
  * WHAT THIS MODULE DOES NOT DO:
  *   - It does not create the character. CharacterCRUD.createChild
