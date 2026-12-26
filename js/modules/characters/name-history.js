@@ -22,12 +22,30 @@
       reason:clean(entry.reason) || 'unspecified',notes:clean(entry.notes),
       kind:clean(entry.kind) || 'name-change'};
   }
+  function chronology(entry){
+    if(entry.date){
+      var stamp=Date.parse(entry.date);
+      if(Number.isFinite(stamp))return stamp;
+    }
+    if(entry.year!=null&&Number.isFinite(Number(entry.year)))return Number(entry.year)*366*86400000;
+    return null;
+  }
+  function sortEntries(entries){
+    return entries.map(function(entry,index){return {entry:entry,index:index,key:chronology(entry)}})
+      .sort(function(a,b){
+        if(a.key==null&&b.key==null)return a.index-b.index;
+        if(a.key==null)return 1;
+        if(b.key==null)return -1;
+        return a.key-b.key||a.index-b.index;
+      }).map(function(item){return item.entry});
+  }
   function normalise(history){
     history = history && typeof history === 'object' ? history : {};
     var entries = Array.isArray(history.entries) ? history.entries : [];
-    return {version:VERSION,entries:entries.map(normaliseEntry).filter(function(e){
+    entries=entries.map(normaliseEntry).filter(function(e){
       return hasName(e.from) || hasName(e.to) || e.notes;
-    })};
+    });
+    return {version:VERSION,entries:sortEntries(entries)};
   }
   function current(character){
     character = character || {};
@@ -51,9 +69,13 @@
     }
     var previous = Array.isArray(character.previousNames) ? character.previousNames : [];
     previous.forEach(function(value,i){
-      var label=clean(value); if(!label)return;
-      entries.push(normaliseEntry({id:'legacy-previous-name-'+(i+1),
-        from:{display:label},to:{},reason:'legacy-record',kind:'former-name'},entries.length));
+      var item=value&&typeof value==='object'?value:{name:value};
+      var label=clean(item.name||item.display||item.fullName||item.surname);
+      if(!label)return;
+      entries.push(normaliseEntry({id:item.id||'legacy-previous-name-'+(i+1),
+        from:{display:label},to:{},year:item.year,date:item.date,
+        reason:item.reason||'legacy-record',notes:item.notes,
+        kind:item.kind||'former-name'},entries.length));
     });
     return {version:VERSION,entries:entries};
   }
