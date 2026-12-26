@@ -50,8 +50,8 @@ test('family edges are directional, normalised and deduplicated', function() {
     assert.equal(data.parentChildEdges.length, 1);
     assert.equal(data.parentChildEdges[0].parentType, 'adoptive');
     assert.equal(data.parentChildEdges[0].parentRole, 'mother');
-    assert.deepEqual(Family.getParents(data, 'child-a'), ['parent-a']);
-    assert.deepEqual(Family.getChildren(data, 'parent-a'), ['child-a']);
+    assert.deepEqual(Array.from(Family.getParents(data, 'child-a')), ['parent-a']);
+    assert.deepEqual(Array.from(Family.getChildren(data, 'parent-a')), ['child-a']);
 });
 
 test('family queries derive siblings from shared parent edges', function() {
@@ -67,8 +67,8 @@ test('family queries derive siblings from shared parent edges', function() {
     const Family = createFamilyHarness(data);
 
     const summary = Family.getFamilySummary(data, 'child-a');
-    assert.deepEqual(summary.parents.sort(), ['parent-a', 'parent-b']);
-    assert.deepEqual(summary.siblings, ['child-b']);
+    assert.deepEqual(Array.from(summary.parents).sort(), ['parent-a', 'parent-b']);
+    assert.deepEqual(Array.from(summary.siblings), ['child-b']);
     assert.equal(summary.edges.length, 2);
 });
 
@@ -126,7 +126,7 @@ test('legacy parentIds remain readable when the migration has not yet run', func
     };
     const Family = createFamilyHarness(data);
 
-    assert.deepEqual(Family.getParents(data, 'child-a'), ['parent-a']);
-    assert.deepEqual(Family.getChildren(data, 'parent-a'), ['child-a']);
-    assert.deepEqual(Family.getSiblings(data, 'child-a'), []);
+    assert.deepEqual(Array.from(Family.getParents(data, 'child-a')), ['parent-a']);
+    assert.deepEqual(Array.from(Family.getChildren(data, 'parent-a')), ['child-a']);
+    assert.deepEqual(Array.from(Family.getSiblings(data, 'child-a')), []);
 });
