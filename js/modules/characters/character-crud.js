@@ -1286,6 +1286,15 @@
             }
         }
 
+        // ---- nameHistory ----
+        // Preserve structured history while retaining previousNames for
+        // compatibility with older exports and the existing form.
+        if (window.CharacterNameHistory) {
+            data.nameHistory = window.CharacterNameHistory.migrate(charData);
+        } else if (charData.nameHistory && typeof charData.nameHistory === 'object') {
+            data.nameHistory = charData.nameHistory;
+        }
+
         // ---- displayParts ----
         if (charData.displayParts !== undefined) {
             var incomingDp = charData.displayParts &&
