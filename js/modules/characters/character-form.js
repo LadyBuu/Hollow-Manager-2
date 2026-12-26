@@ -501,7 +501,7 @@
         var meta = document.createElement('div');
         meta.style.cssText = 'display:grid;grid-template-columns:repeat(auto-fit,minmax(125px,1fr));gap:6px;margin-top:8px;';
         meta.appendChild(field('meta', 'year', 'Year', normalized.year, 'number'));
-        var dateType = !normalized.date || /^\\d{4}-\\d{2}-\\d{2}$/.test(String(normalized.date))
+        var dateType = !normalized.date || /^\d{4}-\d{2}-\d{2}$/.test(String(normalized.date))
             ? 'date' : 'text';
         meta.appendChild(field('meta', 'date', 'Exact date', normalized.date, dateType));
         meta.appendChild(field('meta', 'reason', 'Reason', normalized.reason, 'text'));
