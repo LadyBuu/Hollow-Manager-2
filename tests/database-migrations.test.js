@@ -27,7 +27,7 @@ function createDatabaseHarness(options = {}) {
 
     if (options.dataVersion !== undefined) {
         source = source.replace(
-            /var DATA_VERSION = 35;/,
+            /var DATA_VERSION = 36;/,
             'var DATA_VERSION = ' + options.dataVersion + ';'
         );
     }
@@ -56,6 +56,7 @@ function createDatabaseHarness(options = {}) {
 
     source = source.slice(0, close) +
         '    window.__testMigrateData = migrateData;\n' +
+        '    window.__testMigrateToVersion36 = migrateToVersion36;\n' +
         '    window.__testMigrateImportedData = migrateImportedData;\n' +
         '    window.__testSetData = function(value) { _data = value; window.data = value; };\n' +
         '    window.__testGetEmptyData = getEmptyData;\n' +
@@ -110,32 +111,78 @@ function createDatabaseHarness(options = {}) {
 test('every supported starting version migrates to the current version', function() {
     const db = createDatabaseHarness();
 
-    for (let version = 1; version <= 35; version++) {
+    for (let version = 1; version <= 36; version++) {
         const data = db.__testGetEmptyData();
         data._dataVersion = version;
 
         const originalVersion = db.__testMigrateData(data);
 
         assert.equal(originalVersion, version, 'original version ' + version);
-        assert.equal(data._dataVersion, 35, 'final version from ' + version);
+        assert.equal(data._dataVersion, 36, 'final version from ' + version);
     }
 });
 
+
+test('v36 migrates parentIds into directional family edges without changing social relationships', function() {
+    const db = createDatabaseHarness();
+    const social = {
+        relationships: [
+            { id: 'social-1', character1: 'parent-a', character2: 'child', typeId: 'friendship' }
+        ],
+        relationshipTypes: [{ id: 'friendship', label: 'Friendship' }]
+    };
+    const data = {
+        _dataVersion: 35,
+        characters: [
+            { id: 'child', parentIds: ['parent-a', 'parent-b'] },
+            { id: 'sibling', parentIds: ['parent-a'] }
+        ],
+        parentChildEdges: [{
+            id: 'existing-adoptive-edge',
+            parentId: 'parent-a',
+            childId: 'child',
+            parentType: 'adoptive',
+            parentRole: 'mother',
+            status: 'ongoing'
+        }],
+        social: structuredClone(social)
+    };
+
+    db.__testMigrateToVersion36(data);
+
+    assert.equal(data._dataVersion, 36);
+    assert.equal(data.parentChildEdges.length, 3);
+    const existing = data.parentChildEdges.find(edge => edge.id === 'existing-adoptive-edge');
+    assert.equal(existing.parentType, 'adoptive');
+    const migrated = data.parentChildEdges.find(edge =>
+        edge.parentId === 'parent-b' && edge.childId === 'child'
+    );
+    assert.ok(migrated);
+    assert.equal(migrated.parentType, 'unknown');
+    assert.equal(migrated.parentRole, 'parent');
+    assert.equal(migrated.source, 'legacy-parentIds');
+    assert.deepEqual(data.characters[0].parentIds, ['parent-a', 'parent-b']);
+    assert.deepEqual(data.social, social);
+
+    db.__testMigrateToVersion36(data);
+    assert.equal(data.parentChildEdges.length, 3, 'migration must be idempotent');
+});
+
 test('a missing migration fails instead of silently advancing the version', function() {
-    const db = createDatabaseHarness({ dataVersion: 36 });
+    const db = createDatabaseHarness({ dataVersion: 37 });
     const data = db.__testGetEmptyData();
-    data._dataVersion = 35;
+    data._dataVersion = 36;
 
     assert.throws(
         function() {
             db.__testMigrateData(data);
         },
-        /No migration is registered for data version 35/
+        /No migration is registered for data version 36/
     );
 
     assert.equal(
         data._dataVersion,
-        35,
+        36,
         'failed migration must not mark the record as current'
     );
 });
@@ -163,7 +210,7 @@ test('migration registration is contiguous and targets the next version', functi
         registrations.set(Number(match[1]), Number(match[2]));
     }
 
-    for (let version = 1; version < 35; version++) {
+    for (let version = 1; version < 36; version++) {
         assert.equal(
             registrations.get(version),
             version + 1,
@@ -171,7 +218,7 @@ test('migration registration is contiguous and targets the next version', functi
         );
     }
 
-    assert.equal(registrations.size, 34, 'exactly 34 migration steps expected');
+    assert.equal(registrations.size, 35, 'exactly 35 migration steps expected');
 });
 
 
@@ -256,7 +303,7 @@ test('imported data migrates from its recorded internal version without mutating
 
     const migrated = db.__testMigrateImportedData(source, 1);
 
-    assert.equal(migrated._dataVersion, 35);
+    assert.equal(migrated._dataVersion, 36);
     assert.equal(source._dataVersion, 1, 'source object must remain unchanged');
     assert.equal(migrated.characters[0].id, 'legacy-character');
     assert.ok(Array.isArray(migrated.departments));
@@ -345,9 +392,9 @@ function createStoredBackupHarness(initialRecords) {
 test('backup listing returns metadata only for stored backup records', async function() {
     const db = createDatabaseHarness();
     const stored = createStoredBackupHarness([
-        { id: 'mainData', data: { _dataVersion: 35 } },
+        { id: 'mainData', data: { _dataVersion: 36 } },
         { id: 'mainData_backup_pre_v12', data: { _dataVersion: 12 }, createdAt: '2026-01-01T00:00:00Z', dataVersion: 12 },
-        { id: 'mainData_backup_pre_restore_123', data: { _dataVersion: 35 }, createdAt: '2026-02-01T00:00:00Z', dataVersion: 35 },
+        { id: 'mainData_backup_pre_restore_123', data: { _dataVersion: 36 }, createdAt: '2026-02-01T00:00:00Z', dataVersion: 36 },
         { id: 'unrelated', data: {} }
     ]);
     db.__testSetDatabaseState(stored.database, 'ready');
@@ -365,7 +412,7 @@ test('backup restore atomically preserves the current database as a pre-restore 
     const current = {
         id: 'mainData',
         data: {
-            _dataVersion: 35,
+            _dataVersion: 36,
             characters: [{ id: 'current-character' }],
             teams: [], tournaments: [], missions: [], departments: [],
             activities: [], currentYear: 1924, currentWeek: 2
@@ -380,7 +427,7 @@ test('backup restore atomically preserves the current database as a pre-restore 
             activities: [], currentYear: 1920, currentWeek: 1
         },
         createdAt: '2026-01-01T00:00:00Z',
-        dataVersion: 35
+        dataVersion: 36
     };
     const stored = createStoredBackupHarness([current, backup]);
     db.__testSetDatabaseState(stored.database, 'ready');
@@ -388,7 +435,7 @@ test('backup restore atomically preserves the current database as a pre-restore 
     const restored = await db.db.restoreBackup(backup.id);
 
     assert.equal(restored.characters[0].id, 'restored-character');
-    assert.equal(restored._dataVersion, 35);
+    assert.equal(restored._dataVersion, 36);
     assert.equal(stored.records.get('mainData').data.characters[0].id, 'restored-character');
     const rollback = Array.from(stored.records.values()).find(function(record) {
         return record.id.indexOf('mainData_backup_pre_vrestore_') === 0;
@@ -452,7 +499,7 @@ test('manual backup saves current state and returns a recoverable backup identif
     const result = await db.db.createBackup();
 
     assert.match(result.id, /^mainData_backup_manual_/);
-    assert.equal(result.dataVersion, 35);
+    assert.equal(result.dataVersion, 36);
     const backupRecord = records.get(result.id);
     assert.ok(backupRecord);
     assert.equal(backupRecord.data.characters[0].id, 'manual-backup-character');
