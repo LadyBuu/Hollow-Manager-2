@@ -102,6 +102,43 @@
         return { success: true, added: true, edge: edge };
     }
 
+    function upsertEdge(data, input) {
+        var edge = normaliseEdge(input);
+        if (!edge) {
+            return { success: false, error: 'Invalid parent-child edge.' };
+        }
+
+        var edges = getEdges(data);
+        for (var i = 0; i < edges.length; i++) {
+            var current = edges[i];
+            if (!current || typeof current !== 'object') { continue; }
+            var sameId = String(current.id || '') === edge.id;
+            var samePair = String(current.parentId) === edge.parentId &&
+                String(current.childId) === edge.childId;
+            if (sameId || samePair) {
+                edge = Object.assign({}, current, edge);
+                edges[i] = edge;
+                return { success: true, added: false, updated: true, edge: edge };
+            }
+        }
+
+        edges.push(edge);
+        return { success: true, added: true, updated: false, edge: edge };
+    }
+
+    function removeEdge(data, edgeId) {
+        var key = cleanId(edgeId);
+        if (!key) { return false; }
+        var edges = getEdges(data);
+        for (var i = edges.length - 1; i >= 0; i--) {
+            if (edges[i] && String(edges[i].id) === key) {
+                edges.splice(i, 1);
+                return true;
+            }
+        }
+        return false;
+    }
+
     function getParents(data, childId) {
         var key = cleanId(childId);
         if (!key) { return []; }
@@ -248,6 +285,8 @@
         getEdges: getEdges,
         normaliseEdge: normaliseEdge,
         addEdge: addEdge,
+        upsertEdge: upsertEdge,
+        removeEdge: removeEdge,
         getParents: getParents,
         getChildren: getChildren,
         getSiblings: getSiblings,
