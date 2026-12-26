@@ -1279,8 +1279,21 @@
         if (charData.previousNames !== undefined) {
             if (Array.isArray(charData.previousNames)) {
                 data.previousNames = charData.previousNames
-                    .map(function(n) { return safeString(n); })
-                    .filter(function(n) { return n !== ''; });
+                    .map(function(n) {
+                        if (n && typeof n === 'object' && !Array.isArray(n)) {
+                            return JSON.parse(JSON.stringify(n));
+                        }
+                        return safeString(n);
+                    })
+                    .filter(function(n) {
+                        if (n && typeof n === 'object') {
+                            return Object.keys(n).some(function(k) {
+                                return n[k] !== null && n[k] !== undefined &&
+                                    String(n[k]).trim() !== '';
+                            });
+                        }
+                        return n !== '';
+                    });
             } else {
                 data.previousNames = [];
             }

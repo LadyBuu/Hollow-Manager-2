@@ -1517,6 +1517,7 @@
         bindFieldRandomButtons(container);
         bindWordHoardNameButtons(container);
         bindPreviousNameButtons(container);
+        bindNameHistoryButtons(container);
         bindCareerButtons(container);
         bindCareerStatusWizard(container);
         bindCareerTransition(container);
@@ -2196,6 +2197,51 @@
                     );
                     if (input) { input.focus(); }
                 }
+            }
+        );
+    }
+
+    function bindNameHistoryButtons(container) {
+        addSafeDelegatedListener(
+            container, '#add-name-history-btn', 'click',
+            function(e) {
+                e.preventDefault();
+                var historyContainer = document.getElementById('name-history-container');
+                if (!historyContainer || !CharacterForm ||
+                    typeof CharacterForm.addNameHistoryRow !== 'function') return;
+                function value(id) {
+                    var input = document.getElementById(id);
+                    return input ? String(input.value || '').trim() : '';
+                }
+                var entry = {
+                    id: window.IdUtils && window.IdUtils.generateId
+                        ? window.IdUtils.generateId('name-history')
+                        : 'name-history_' + Date.now(),
+                    from: {
+                        first: value('char-firstName'),
+                        middle: value('char-middleName'),
+                        last: value('char-lastName'),
+                        nickname: value('char-nickname'),
+                        alias: value('char-alias')
+                    },
+                    to: {},
+                    reason: 'unspecified',
+                    kind: 'name-change'
+                };
+                var row = CharacterForm.addNameHistoryRow(historyContainer, entry);
+                if (row) {
+                    var first = row.querySelector('[data-side="to"][data-key="first"]');
+                    if (first) first.focus();
+                }
+            }
+        );
+
+        addSafeDelegatedListener(
+            container, '.remove-name-history-entry', 'click',
+            function(e, target) {
+                e.preventDefault();
+                var row = target.closest('.name-history-entry');
+                if (row) row.remove();
             }
         );
     }

@@ -33,7 +33,7 @@
  *   value.
  *
  *   Object-valued keys (personality, magic, specialMoves,
- *   displayParts) are merged recursively: a sub-key present in the
+ *   displayParts, nameHistory) are merged recursively: a sub-key present in the
  *   fragment overwrites the corresponding form field, and a sub-key
  *   absent from the fragment is left alone. Arrays (weapons,
  *   careerStatus, previousNames) are replaced wholesale when the key
@@ -246,7 +246,7 @@
         {
             keys: ['firstName', 'middleName', 'lastName',
                    'nickname', 'alias', 'previousNames',
-                   'displayParts'],
+                   'nameHistory', 'displayParts'],
             label: 'Name'
         },
         {
@@ -614,9 +614,32 @@
 
         names.forEach(function(n) {
             CharacterForm.addPreviousNameRow(
-                container, coerceString(n)
+                container, n
             );
         });
+        // Legacy-only imports are migrated into the structured editor.
+        // If the fragment also supplies nameHistory, that explicit value
+        // is written afterwards and takes precedence.
+        var H = window.CharacterNameHistory;
+        if (H) writeNameHistory(H.migrate({ previousNames: names }));
+    }
+
+    function writeNameHistory(history) {
+        if (!history || typeof history !== 'object') { return; }
+        var container = document.getElementById('name-history-container');
+        if (!container) { return; }
+        container.textContent = '';
+        var CharacterForm = getCharacterForm();
+        if (!CharacterForm ||
+            typeof CharacterForm.addNameHistoryRow !== 'function') {
+            return;
+        }
+        var H = window.CharacterNameHistory;
+        var normalized = H ? H.normalise(history) : history;
+        (Array.isArray(normalized.entries) ? normalized.entries : [])
+            .forEach(function(entry) {
+                CharacterForm.addNameHistoryRow(container, entry);
+            });
     }
 
     function writeStats(stats) {
@@ -886,6 +909,9 @@
         }
         if (hasKey(fragment, 'previousNames')) {
             writePreviousNames(fragment.previousNames);
+        }
+        if (hasKey(fragment, 'nameHistory')) {
+            writeNameHistory(fragment.nameHistory);
         }
         if (hasKey(fragment, 'displayParts')) {
             writeDisplayParts(fragment.displayParts);

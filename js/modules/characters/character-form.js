@@ -431,31 +431,134 @@
 
     function addPreviousNameRow(container, value) {
         if (!container) { return; }
-
         var row = document.createElement('div');
         row.className = 'previous-name-row';
-        row.style.cssText = 'display:flex;gap:6px;align-items:center;';
-
         var input = document.createElement('input');
-        input.type = 'text';
-        input.className = 'previous-name-input';
+        input.type = 'text'; input.className = 'previous-name-input';
         input.placeholder = 'Previous name...';
-        input.value = value || '';
-        input.style.cssText =
-            'flex:1;padding:6px 8px;background:var(--bg);' +
-            'border:1px solid var(--border);color:var(--text);' +
-            'border-radius:4px;font-size:0.75rem;';
-
+        var legacyObject = value && typeof value === 'object' ? value : null;
+        input.value = legacyObject
+            ? String(legacyObject.name || legacyObject.display || legacyObject.fullName || legacyObject.surname || '')
+            : (value || '');
+        if (legacyObject) {
+            input.dataset.legacyValue = JSON.stringify(legacyObject);
+            input.dataset.legacyDisplay = input.value;
+        }
         var removeBtn = document.createElement('button');
-        removeBtn.type = 'button';
-        removeBtn.className = 'remove-previous-name small danger';
-        removeBtn.textContent = '\u2715';
-        removeBtn.setAttribute('aria-label', 'Remove previous name');
-        removeBtn.style.cssText = 'padding:4px 8px;font-size:0.65rem;';
+        removeBtn.type = 'button'; removeBtn.className = 'remove-previous-name small danger';
+        removeBtn.textContent = '\\u2715'; removeBtn.setAttribute('aria-label', 'Remove previous name');
+        row.appendChild(input); row.appendChild(removeBtn); container.appendChild(row);
+    }
 
-        row.appendChild(input);
-        row.appendChild(removeBtn);
-        container.appendChild(row);
+    // Structured name history is edited separately from the current-name fields.
+    var NAME_PART_FIELDS = [
+        ['first', 'First name'], ['middle', 'Middle name'],
+        ['last', 'Last name'], ['display', 'Display name'],
+        ['nickname', 'Nickname'], ['alias', 'Alias']
+    ];
+
+    function addNameHistoryRow(container, entry) {
+        if (!container) return null;
+        entry = entry || {};
+        var H = window.CharacterNameHistory;
+        var normalized = H ? H.normalise({ entries: [entry] }).entries[0] : entry;
+        normalized = normalized || { id: '', from: {}, to: {}, year: null, date: '', reason: '', notes: '' };
+        var row = document.createElement('section');
+        row.className = 'name-history-entry';
+        row.dataset.entryId = normalized.id || (window.IdUtils && window.IdUtils.generateId
+            ? window.IdUtils.generateId('name-history') : 'name-history_' + Date.now() + '_' + container.children.length);
+        row.style.cssText = 'border:1px solid var(--border);border-radius:6px;padding:8px;margin:8px 0;';
+        function field(side, key, label, value, type) {
+            var wrap = document.createElement('label');
+            wrap.style.cssText = 'display:flex;flex-direction:column;gap:3px;font-size:0.65rem;color:var(--text-dim);';
+            wrap.textContent = label;
+            var input = document.createElement('input');
+            input.type = type || 'text'; input.className = 'name-history-field';
+            input.dataset.side = side; input.dataset.key = key;
+            input.value = value == null ? '' : String(value);
+            input.style.cssText = 'width:100%;min-width:0;padding:5px 6px;background:var(--bg);border:1px solid var(--border);color:var(--text);border-radius:4px;font-size:0.7rem;';
+            wrap.appendChild(input); return wrap;
+        }
+        function partGrid(side, values) {
+            var grid = document.createElement('div');
+            grid.style.cssText = 'display:grid;grid-template-columns:repeat(auto-fit,minmax(125px,1fr));gap:6px;margin-top:6px;';
+            NAME_PART_FIELDS.forEach(function(spec) { grid.appendChild(field(side, spec[0], spec[1], values && values[spec[0]], 'text')); });
+            return grid;
+        }
+        var heading = document.createElement('div');
+        heading.style.cssText = 'display:flex;justify-content:space-between;align-items:center;gap:8px;font-size:0.75rem;font-weight:600;';
+        heading.textContent = 'Name transition';
+        var remove = document.createElement('button');
+        remove.type = 'button'; remove.className = 'remove-name-history-entry small danger';
+        remove.textContent = 'Remove'; remove.setAttribute('aria-label', 'Remove name history record');
+        heading.appendChild(remove); row.appendChild(heading);
+        var fromLabel = document.createElement('div'); fromLabel.textContent = 'Previous name';
+        fromLabel.style.cssText = 'font-size:0.68rem;font-weight:600;margin-top:8px;';
+        row.appendChild(fromLabel); row.appendChild(partGrid('from', normalized.from));
+        var toLabel = document.createElement('div'); toLabel.textContent = 'New name';
+        toLabel.style.cssText = 'font-size:0.68rem;font-weight:600;margin-top:10px;';
+        row.appendChild(toLabel); row.appendChild(partGrid('to', normalized.to));
+        var meta = document.createElement('div');
+        meta.style.cssText = 'display:grid;grid-template-columns:repeat(auto-fit,minmax(125px,1fr));gap:6px;margin-top:8px;';
+        meta.appendChild(field('meta', 'year', 'Year', normalized.year, 'number'));
+        var dateType = !normalized.date || /^\d{4}-\d{2}-\d{2}$/.test(String(normalized.date))
+            ? 'date' : 'text';
+        meta.appendChild(field('meta', 'date', 'Exact date', normalized.date, dateType));
+        meta.appendChild(field('meta', 'reason', 'Reason', normalized.reason, 'text'));
+        row.appendChild(meta);
+        var notesLabel = document.createElement('label');
+        notesLabel.style.cssText = 'display:flex;flex-direction:column;gap:3px;font-size:0.65rem;color:var(--text-dim);margin-top:8px;';
+        notesLabel.textContent = 'Notes';
+        var notes = document.createElement('textarea');
+        notes.className = 'name-history-field'; notes.dataset.side = 'meta'; notes.dataset.key = 'notes';
+        notes.rows = 2; notes.value = normalized.notes || '';
+        notes.style.cssText = 'width:100%;padding:5px 6px;background:var(--bg);border:1px solid var(--border);color:var(--text);border-radius:4px;font-size:0.7rem;resize:vertical;';
+        notesLabel.appendChild(notes); row.appendChild(notesLabel);
+        container.appendChild(row); return row;
+    }
+
+    function collectLegacyPreviousNames(form) {
+        var values = [], inputs = form ? form.querySelectorAll('.previous-name-input') : [];
+        for (var i = 0; i < inputs.length; i++) {
+            var input = inputs[i], value = String(input.value || '').trim();
+            if (input.dataset.legacyValue && value === input.dataset.legacyDisplay) {
+                try { values.push(JSON.parse(input.dataset.legacyValue)); continue; }
+                catch (e) {}
+            }
+            if (value) values.push(value);
+        }
+        return values;
+    }
+
+    function collectNameHistory(form) {
+        var container = form && form.querySelector('#name-history-container');
+        if (!container) return { version: 1, entries: [] };
+        var entries = [], rows = container.querySelectorAll('.name-history-entry');
+        for (var i = 0; i < rows.length; i++) {
+            var row = rows[i], entry = { id: row.dataset.entryId, from: {}, to: {}, year: null, date: '', reason: '', notes: '', kind: 'name-change' };
+            var fields = row.querySelectorAll('.name-history-field');
+            for (var j = 0; j < fields.length; j++) {
+                var input = fields[j], side = input.dataset.side, key = input.dataset.key;
+                if (!side || !key) continue;
+                if (side === 'meta') {
+                    if (key === 'year') entry.year = input.value.trim() === '' ? null : Number(input.value);
+                    else entry[key] = input.value;
+                } else entry[side][key] = input.value;
+            }
+            entries.push(entry);
+        }
+        return window.CharacterNameHistory
+            ? window.CharacterNameHistory.normalise({ entries: entries })
+            : { version: 1, entries: entries };
+    }
+
+    function renderNameHistoryRows(container, history) {
+        if (!container) return;
+        container.textContent = '';
+        var normalized = window.CharacterNameHistory
+            ? window.CharacterNameHistory.normalise(history || {})
+            : (history || { entries: [] });
+        (normalized.entries || []).forEach(function(entry) { addNameHistoryRow(container, entry); });
     }
 
     // ============================================================
@@ -707,10 +810,8 @@
             }
         }
 
-        var prevInputs = form.querySelectorAll('.previous-name-input');
-        for (var p = 0; p < prevInputs.length; p++) {
-            snapshot.previousNames.push(prevInputs[p].value);
-        }
+        snapshot.previousNames = collectLegacyPreviousNames(form);
+        snapshot.nameHistory = collectNameHistory(form);
 
         var careerRows = form.querySelectorAll(
             '#career-status-container .career-status-entry'
@@ -769,18 +870,16 @@
             }
         }
 
-        // Previous names.
-        var prevContainer = document.getElementById(
-            'previous-names-container'
-        );
-        if (prevContainer && snapshot.previousNames.length > 0) {
+        // Legacy previous names remain hidden but are preserved on round-trip.
+        var prevContainer = document.getElementById('previous-names-container');
+        if (prevContainer) {
             prevContainer.textContent = '';
             for (var p = 0; p < snapshot.previousNames.length; p++) {
-                addPreviousNameRow(
-                    prevContainer, snapshot.previousNames[p]
-                );
+                addPreviousNameRow(prevContainer, snapshot.previousNames[p]);
             }
         }
+        var historyContainer = document.getElementById('name-history-container');
+        if (historyContainer && snapshot.nameHistory) renderNameHistoryRows(historyContainer, snapshot.nameHistory);
 
         // Career entries.
         var careerContainer = document.getElementById(
@@ -1317,10 +1416,12 @@
                     <div class="word-hoard-field-row"><input type="text" id="char-alias" value="${escapeAttribute(c.alias || '')}" placeholder="Alias" style="width:100%;padding:6px 8px;background:var(--bg);border:1px solid var(--border);color:var(--text);border-radius:4px;font-size:0.75rem;"><button type="button" class="small secondary word-hoard-random-btn" data-target="char-alias" title="Get a random word from Word Hoard" aria-label="Random alias">Random</button></div>
                 </div>
 
-                <div class="form-group" style="margin-top:8px;">
-                    <label style="font-size:0.7rem;color:var(--text-dim);display:block;margin-bottom:4px;">Previous Names</label>
-                    <div id="previous-names-container" style="display:flex;flex-direction:column;gap:4px;"></div>
-                    <button type="button" id="add-previous-name-btn" class="small secondary" style="margin-top:6px;font-size:0.65rem;padding:3px 10px;">+ Add Previous Name</button>
+                <div class="form-group" style="margin-top:8px;padding-top:10px;border-top:1px solid var(--border-soft);">
+                    <label style="font-size:0.75rem;color:var(--text);font-weight:600;display:block;margin-bottom:4px;">Full Name History</label>
+                    <p class="field-hint" style="font-size:0.62rem;color:var(--text-dim);margin:0 0 8px;">Record each transition from the previous name to the new one. Records are ordered oldest to newest; undated records appear last. They never change the current name above.</p>
+                    <div id="name-history-container"></div>
+                    <button type="button" id="add-name-history-btn" class="small secondary" style="margin-top:6px;font-size:0.65rem;padding:3px 10px;">+ Add Name Transition</button>
+                    <div id="previous-names-container" style="display:none;"></div>
                 </div>
 
                 <div class="form-group" style="margin-top:12px;">
@@ -1914,20 +2015,17 @@
         FormUtils.setField('char-is-filler', char.isFiller === true);
         FormUtils.setField('char-is-magical', char.isMagical !== false);
 
-        var prevNamesContainer = document.getElementById(
-            'previous-names-container'
-        );
+        var prevNamesContainer = document.getElementById('previous-names-container');
         if (prevNamesContainer) {
             prevNamesContainer.textContent = '';
-            var prevNames = Array.isArray(char.previousNames)
-                ? char.previousNames : [];
-            if (prevNames.length === 0) {
-                addPreviousNameRow(prevNamesContainer, '');
-            } else {
-                for (var pi = 0; pi < prevNames.length; pi++) {
-                    addPreviousNameRow(prevNamesContainer, prevNames[pi]);
-                }
-            }
+            (Array.isArray(char.previousNames) ? char.previousNames : []).forEach(function(name) {
+                addPreviousNameRow(prevNamesContainer, name);
+            });
+        }
+        var nameHistoryContainer = document.getElementById('name-history-container');
+        if (nameHistoryContainer) {
+            var H = window.CharacterNameHistory;
+            renderNameHistoryRows(nameHistoryContainer, H ? H.migrate(char) : char.nameHistory);
         }
 
         var dp = char.displayParts || {};
@@ -2168,14 +2266,7 @@
         var statMax = getStatMax();
         var statDefault = getStatDefault();
 
-        var previousNames = [];
-        var prevInputs = form.querySelectorAll(
-            '.previous-name-input'
-        );
-        for (var i = 0; i < prevInputs.length; i++) {
-            var val = prevInputs[i].value.trim();
-            if (val) { previousNames.push(val); }
-        }
+        var previousNames = collectLegacyPreviousNames(form);
 
         var displayParts = {
             first:    FormUtils.getField('char-displayFirst') === true,
@@ -2211,6 +2302,7 @@
             nickname: FormUtils.getField('char-nickname') || '',
             alias: FormUtils.getField('char-alias') || '',
             previousNames: previousNames,
+            nameHistory: collectNameHistory(form),
             displayParts: displayParts,
 
             isFiller: FormUtils.getField('char-is-filler') === true,
@@ -2419,6 +2511,8 @@
         generateRandomPersonality: generateRandomPersonality,
 
         addPreviousNameRow: addPreviousNameRow,
+        addNameHistoryRow: addNameHistoryRow,
+        collectNameHistory: collectNameHistory,
         addCareerEntryRow: addCareerEntryRow,
         addWeaponRow: addWeaponRow,
         applyDeceasedState: applyDeceasedState,
