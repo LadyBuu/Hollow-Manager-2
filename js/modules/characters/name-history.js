@@ -24,10 +24,20 @@
   }
   function chronology(entry){
     if(entry.date){
+      var iso=String(entry.date).match(/^(\\d{4})-(\\d{2})-(\\d{2})$/);
+      if(iso){
+        var exact=new Date(0);exact.setUTCHours(0,0,0,0);
+        exact.setUTCFullYear(Number(iso[1]),Number(iso[2])-1,Number(iso[3]));
+        return exact.getTime();
+      }
       var stamp=Date.parse(entry.date);
       if(Number.isFinite(stamp))return stamp;
     }
-    if(entry.year!=null&&Number.isFinite(Number(entry.year)))return Date.UTC(Number(entry.year),0,1);
+    if(entry.year!=null&&Number.isFinite(Number(entry.year))){
+      var yearStart=new Date(0);yearStart.setUTCHours(0,0,0,0);
+      yearStart.setUTCFullYear(Number(entry.year),0,1);
+      return yearStart.getTime();
+    }
     return null;
   }
   function sortEntries(entries){
