@@ -110,6 +110,7 @@
     // ExportSchema.SECTIONS.
     var COLLECTION_KEYS = [
         'characters',
+        'parentChildEdges',
         'teams',
         'departments',
         'tournaments',
@@ -123,6 +124,7 @@
     // application data (as opposed to an arbitrary JSON object).
     var RAW_DATA_MARKER_KEYS = [
         'characters',
+        'parentChildEdges',
         'teams',
         'departments',
         'tournaments',

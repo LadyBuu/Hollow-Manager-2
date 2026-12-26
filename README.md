@@ -51,5 +51,6 @@ See [AUDIT.md](AUDIT.md) for the repository audit, priority findings, limitation
 - [Main-app architecture overview](js/docs/architecture.md)
 - [Verified script/style loading order and PWA cache contract](js/docs/BOOT_SEQUENCE.md)
 - [Migration notes](js/migration.md)
+- [Family relationship model and v36 migration](js/docs/FAMILY_RELATIONSHIPS.md)
 - [Standalone timetable guide](discipline-timetable/README.md)
 - [Standalone timetable testing strategy](discipline-timetable/TESTING.md)

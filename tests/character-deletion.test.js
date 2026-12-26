@@ -22,6 +22,7 @@ function createHarness(options = {}) {
             { id: 'delete-me', firstName: 'Ada', lastName: 'Example', parentIds: [] },
             { id: 'keep-me', firstName: 'Bea', lastName: 'Example', parentIds: ['delete-me'] }
         ],
+        parentChildEdges: [{ id: 'family-1', parentId: 'delete-me', childId: 'keep-me', parentType: 'adoptive', parentRole: 'mother', status: 'ongoing' }],
         teams: [{ id: 'team-1', members: [{ characterId: 'delete-me' }, { characterId: 'keep-me' }] }],
         departments: [{ id: 'dept-1', headId: 'delete-me', members: ['delete-me', 'keep-me'] }],
         social: { relationships: [
@@ -90,6 +91,7 @@ function createHarness(options = {}) {
 
     for (const file of [
         'js/core/mutation-pipeline.js',
+        'js/modules/characters/family-relationships.js',
         'js/modules/characters/character-crud.js'
     ]) {
         vm.runInContext(
@@ -111,6 +113,7 @@ test('character deletion removes direct references and invokes academy cascade i
     assert.deepEqual(h.window.data.characters.map(c => c.id), ['keep-me']);
     assert.deepEqual(h.window.data.teams[0].members, [{ characterId: 'keep-me' }]);
     assert.deepEqual(h.window.data.characters[0].parentIds, []);
+    assert.deepEqual(h.window.data.parentChildEdges, []);
     assert.equal(h.window.data.departments[0].headId, null);
     assert.deepEqual(h.window.data.departments[0].members, ['keep-me']);
     assert.deepEqual(h.window.data.social.relationships.map(r => r.id), ['rel-2']);
@@ -128,6 +131,7 @@ test('missing academy cascade aborts deletion instead of committing orphan refer
     assert.equal(result.success, false);
     assert.match(result.message, /AcademyCascade\.characterDeleted/);
     assert.equal(h.window.data.characters.length, 2);
+    assert.equal(h.window.data.parentChildEdges.length, 1);
     assert.equal(h.window.data.teams[0].members.length, 2);
     assert.equal(h.window.data.departments[0].headId, 'delete-me');
     assert.equal(h.window.data.social.relationships.length, 2);

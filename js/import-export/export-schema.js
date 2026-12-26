@@ -86,6 +86,7 @@
      */
     var SECTIONS = {
         CHARACTERS: 'characters',
+        PARENT_CHILD_EDGES: 'parentChildEdges',
         TEAMS: 'teams',
         DEPARTMENTS: 'departments',
         TOURNAMENTS: 'tournaments',
@@ -153,7 +154,8 @@
         SECTIONS.LOCATIONS,
         SECTIONS.LOCATION_SCHEDULES,
         SECTIONS.STATS_CONFIG,
-        SECTIONS.DEPARTMENTS
+        SECTIONS.DEPARTMENTS,
+        SECTIONS.PARENT_CHILD_EDGES
     ];
 
     /**

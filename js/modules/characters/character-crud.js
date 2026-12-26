@@ -14,8 +14,9 @@
  *   - Career-transition cascade into professional teams.
  *
  * WHAT THIS DOES NOT OWN:
- *   - classIds, disciplineIds, parentIds, eliminations,
- *     eliminatedWeeks. Preserved by save, but not originated here.
+ *   - classIds, disciplineIds, legacy parentIds, eliminations,
+ *     eliminatedWeeks. Preserved by save. New family links live in
+ *     data.parentChildEdges and are managed by FamilyRelationships.
  *   - Death cascade implementation. Delegates to
  *     TeamCore.endStintsForCharacter.
  *   - Career-transition cascade implementation. Same.
@@ -189,7 +190,6 @@
     function getTeamCore() { return window.TeamCore || null; }
     function getAcademyCascade() { return window.AcademyCascade || null; }
     function getAcademyEnrolments() { return window.AcademyEnrolments || null; }
-    function getSocialCore() { return window.SocialCore || null; }
     function getSocialChildFactory() { return window.SocialChildFactory || null; }
     function getCharacterStrip() { return window.CharacterStrip || null; }
     function getValidationUtils() { return window.ValidationUtils || null; }
@@ -2114,6 +2114,20 @@
         var parentAName = CharacterQueries.getDisplayName(parentA);
         var parentBName = CharacterQueries.getDisplayName(parentB);
 
+        function parentRoleFor(character) {
+            var gender = String(character && character.gender || '')
+                .trim().toLowerCase();
+            if (gender === 'female' || gender === 'f' ||
+                gender === 'woman' || gender === 'girl') {
+                return 'mother';
+            }
+            if (gender === 'male' || gender === 'm' ||
+                gender === 'man' || gender === 'boy') {
+                return 'father';
+            }
+            return 'parent';
+        }
+
         var IU = getIdUtils();
         var childId = IU.generateId('char');
         var now = new Date().toISOString();
@@ -2121,7 +2135,7 @@
         var childRecord = Object.assign({}, normalised, {
             id: childId,
             classIds: [],
-            parentIds: [parentAIdStr, parentBIdStr],
+            parentIds: [],
             hp: typeof normalised.hp === 'number' ? normalised.hp : 0,
             mp: typeof normalised.mp === 'number' ? normalised.mp : 0,
             weapons: Array.isArray(normalised.weapons)
@@ -2145,6 +2159,12 @@
                     return {
                         valid: false,
                         message: 'One or both parents no longer exist.'
+                    };
+                }
+                if (parentAIdStr === parentBIdStr) {
+                    return {
+                        valid: false,
+                        message: 'Choose two different parents.'
                     };
                 }
                 return { valid: true };
@@ -2174,40 +2194,42 @@
 
                 data.characters.push(childRecord);
 
-                var socialFailure = null;
-                var SocialCore = getSocialCore();
-                if (SocialCore &&
-                    typeof SocialCore.addRelationshipsInTransaction ===
-                    'function') {
-                    try {
-                        var relationships = buildChildRelationships(
-                            data, childRecord, snapA, snapB
-                        );
-                        SocialCore.addRelationshipsInTransaction(
-                            data, relationships
-                        );
-                    } catch (e) {
-                        socialFailure =
-                            'Social links could not be created: ' +
-                            (e && e.message ? e.message : 'unknown error');
-                        console.warn(
-                            '[CharacterCRUD] createChild social link ' +
-                            'failure:', e
-                        );
-                    }
-                } else {
-                    socialFailure =
-                        'SocialCore unavailable; child created ' +
-                        'without social links.';
-                    console.warn(
-                        '[CharacterCRUD] ' + socialFailure
+                var FamilyRelationships = window.FamilyRelationships;
+                if (!FamilyRelationships ||
+                    typeof FamilyRelationships.addEdge !== 'function') {
+                    throw new Error(
+                        'Family relationship service is unavailable.'
                     );
                 }
 
+                var birthYear = parseInt(childRecord.birthYear, 10);
+                var edgeStartYear = isFinite(birthYear) ? birthYear : null;
+                FamilyRelationships.addEdge(data, {
+                    parentId: parentAIdStr,
+                    childId: childId,
+                    parentType: 'biological',
+                    parentRole: parentRoleFor(snapA),
+                    startYear: edgeStartYear,
+                    endYear: null,
+                    status: 'ongoing',
+                    notes: '',
+                    source: 'hollow'
+                });
+                FamilyRelationships.addEdge(data, {
+                    parentId: parentBIdStr,
+                    childId: childId,
+                    parentType: 'biological',
+                    parentRole: parentRoleFor(snapB),
+                    startYear: edgeStartYear,
+                    endYear: null,
+                    status: 'ongoing',
+                    notes: '',
+                    source: 'hollow'
+                });
+
                 return {
                     child: childRecord,
-                    childId: childId,
-                    socialFailure: socialFailure
+                    childId: childId
                 };
             },
 
@@ -2218,13 +2240,7 @@
                     childRecord.lastName;
             },
 
-            successMessage: function(result) {
-                if (result && result.socialFailure) {
-                    return 'Child created. Warning: ' +
-                        result.socialFailure;
-                }
-                return 'Child created successfully!';
-            },
+            successMessage: 'Child created successfully!',
             failureMessage: 'Failed to create child.'
         });
 
@@ -2235,145 +2251,6 @@
             return result;
         });
     }
-
-    function buildChildRelationships(data, childRecord, parentA, parentB) {
-        var list = [];
-
-        function normalisedSexOf(char) {
-            if (!char) { return null; }
-            var g = String(char.gender || '').trim().toLowerCase();
-            if (g === 'female' || g === 'f' ||
-                g === 'woman' || g === 'girl') {
-                return 'female';
-            }
-            if (g === 'male' || g === 'm' ||
-                g === 'man' || g === 'boy') {
-                return 'male';
-            }
-            return null;
-        }
-
-        function parentTermFor(char) {
-            var sex = normalisedSexOf(char);
-            if (sex === 'female') { return 'Mother'; }
-            if (sex === 'male') { return 'Father'; }
-            return 'Parent';
-        }
-
-        function childTermFor(char) {
-            var sex = normalisedSexOf(char);
-            if (sex === 'female') { return 'Daughter'; }
-            if (sex === 'male') { return 'Son'; }
-            return 'Child';
-        }
-
-        function siblingTermFor(char, sharedParents) {
-            var sex = normalisedSexOf(char);
-            var half = sharedParents < 2;
-            if (sex === 'female') {
-                return half ? 'Half-Sister' : 'Sister';
-            }
-            if (sex === 'male') {
-                return half ? 'Half-Brother' : 'Brother';
-            }
-            return half ? 'Half-Sibling' : 'Sibling';
-        }
-
-        list.push({
-            character1: String(parentA.id),
-            character2: String(childRecord.id),
-            typeId: 'familial',
-            clarification1: parentTermFor(parentA),
-            clarification2: childTermFor(childRecord),
-            startYear: '',
-            endYear: '',
-            notes: ''
-        });
-        list.push({
-            character1: String(childRecord.id),
-            character2: String(parentA.id),
-            typeId: 'familial',
-            clarification1: childTermFor(childRecord),
-            clarification2: parentTermFor(parentA),
-            startYear: '',
-            endYear: '',
-            notes: ''
-        });
-        list.push({
-            character1: String(parentB.id),
-            character2: String(childRecord.id),
-            typeId: 'familial',
-            clarification1: parentTermFor(parentB),
-            clarification2: childTermFor(childRecord),
-            startYear: '',
-            endYear: '',
-            notes: ''
-        });
-        list.push({
-            character1: String(childRecord.id),
-            character2: String(parentB.id),
-            typeId: 'familial',
-            clarification1: childTermFor(childRecord),
-            clarification2: parentTermFor(parentB),
-            startYear: '',
-            endYear: '',
-            notes: ''
-        });
-
-        var parentIdSet = Object.create(null);
-        parentIdSet[String(parentA.id)] = true;
-        parentIdSet[String(parentB.id)] = true;
-
-        var siblings = [];
-        for (var i = 0; i < data.characters.length; i++) {
-            var c = data.characters[i];
-            if (!c || !c.id) { continue; }
-            if (String(c.id) === String(childRecord.id)) { continue; }
-            if (!Array.isArray(c.parentIds)) { continue; }
-
-            var shared = 0;
-            for (var j = 0; j < c.parentIds.length; j++) {
-                if (parentIdSet[String(c.parentIds[j])]) {
-                    shared++;
-                }
-            }
-            if (shared > 0) {
-                siblings.push({ character: c, sharedParents: shared });
-            }
-        }
-
-        for (var s = 0; s < siblings.length; s++) {
-            var sib = siblings[s].character;
-            var sharedCount = siblings[s].sharedParents;
-
-            list.push({
-                character1: String(childRecord.id),
-                character2: String(sib.id),
-                typeId: 'familial',
-                clarification1: siblingTermFor(sib, sharedCount),
-                clarification2: siblingTermFor(childRecord, sharedCount),
-                startYear: '',
-                endYear: '',
-                notes: ''
-            });
-            list.push({
-                character1: String(sib.id),
-                character2: String(childRecord.id),
-                typeId: 'familial',
-                clarification1: siblingTermFor(childRecord, sharedCount),
-                clarification2: siblingTermFor(sib, sharedCount),
-                startYear: '',
-                endYear: '',
-                notes: ''
-            });
-        }
-
-        return list;
-    }
-
-    // ============================================================
-    // BACKFILL DEATH CASCADES
-    // ============================================================
 
     function backfillDeathCascades() {
         if (!checkDependencies()) {
@@ -3170,6 +3047,7 @@
             mutate: function(data) {
                 var cascade = {
                     teamMembershipsRemoved: 0,
+                    familyEdgesRemoved: 0,
                     parentRefsStripped: 0,
                     departmentMembershipsRemoved: 0,
                     departmentHeadCleared: 0,
@@ -3194,6 +3072,13 @@
                         cascade.teamMembershipsRemoved +=
                             before - team.members.length;
                     }
+                }
+
+                var FamilyRelationships = window.FamilyRelationships;
+                if (FamilyRelationships &&
+                    typeof FamilyRelationships.removeCharacterEdges === 'function') {
+                    cascade.familyEdgesRemoved =
+                        FamilyRelationships.removeCharacterEdges(data, targetId);
                 }
 
                 if (Array.isArray(data.characters)) {
@@ -3515,6 +3400,7 @@
                 }
 
                 data.characters = [];
+                data.parentChildEdges = [];
 
                 return { deletedCount: count, cascadesRun: deletedIds.length };
             },
