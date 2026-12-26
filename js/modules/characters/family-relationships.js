@@ -155,10 +155,11 @@
             result.push(parentId);
         }
 
-        // Compatibility fallback for records not yet migrated by an
-        // older client or a hand-edited backup.
+        // Compatibility union for records not yet migrated by an
+        // older client or a hand-edited/partial backup. The set
+        // prevents duplicates where an edge and legacy ref coexist.
         var chars = getData(data).characters;
-        if (result.length === 0 && Array.isArray(chars)) {
+        if (Array.isArray(chars)) {
             for (var c = 0; c < chars.length; c++) {
                 var child = chars[c];
                 if (!child || String(child.id) !== key ||
