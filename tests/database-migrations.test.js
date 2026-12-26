@@ -323,7 +323,7 @@ test('imported data refuses a future internal version', function() {
     const db = createDatabaseHarness();
     assert.throws(
         function() {
-            db.__testMigrateImportedData({ characters: [], teams: [] }, 36);
+            db.__testMigrateImportedData({ characters: [], teams: [] }, 37);
         },
         /newer than this application supports/
     );
