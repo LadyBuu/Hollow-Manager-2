@@ -1271,11 +1271,130 @@
         return html;
     }
 
+    // ---- Family relationships ----
+
+    function renderFamilyRelationships(detail) {
+        var character = detail && detail.character;
+        var Family = window.FamilyRelationships;
+        if (!character || !character.id || !Family ||
+            typeof Family.getFamilySummary !== 'function') {
+            return '';
+        }
+
+        var summary = Family.getFamilySummary(window.data, character.id);
+        var CQ = getCharacterQueries();
+
+        function nameFor(id) {
+            var related = CQ && typeof CQ.getCharacterById === 'function'
+                ? CQ.getCharacterById(id) : null;
+            if (!related) { return 'Unknown character'; }
+            return CQ && typeof CQ.getDisplayName === 'function'
+                ? CQ.getDisplayName(related) : 'Character';
+        }
+
+        function edgeDetails(edge) {
+            var parts = [];
+            if (edge.parentType && edge.parentType !== 'unknown') {
+                parts.push(String(edge.parentType));
+            }
+            if (edge.startYear !== null && edge.startYear !== undefined &&
+                edge.startYear !== '') {
+                parts.push('from ' + edge.startYear);
+            }
+            if (edge.endYear !== null && edge.endYear !== undefined &&
+                edge.endYear !== '') {
+                parts.push('to ' + edge.endYear);
+            }
+            if (edge.status && edge.status !== 'ongoing') {
+                parts.push(String(edge.status));
+            }
+            return parts.join(' · ');
+        }
+
+        var parents = [];
+        var children = [];
+        var edges = summary.edges || [];
+        for (var i = 0; i < edges.length; i++) {
+            var edge = edges[i];
+            if (!edge) { continue; }
+            if (String(edge.childId) === String(character.id)) {
+                parents.push(edge);
+            } else if (String(edge.parentId) === String(character.id)) {
+                children.push(edge);
+            }
+        }
+
+        var html = '<div class="detail-section" style="' +
+            SECTION_STYLE + '">';
+        html += '<h4 style="color:var(--accent);font-size:0.85rem;' +
+            'margin:4px 0 8px 0;">Family Relationships</h4>';
+
+        function renderEdges(items, title, idField, roleField) {
+            if (!items.length) { return ''; }
+            var out = '<div style="margin-bottom:6px;">' +
+                '<strong style="font-size:0.75rem;">' +
+                escapeHtml(title) + '</strong>';
+            for (var j = 0; j < items.length; j++) {
+                var item = items[j];
+                var relatedId = item[idField];
+                var role = item[roleField] || '';
+                var details = edgeDetails(item);
+                out += '<div style="padding:4px 8px;margin-top:3px;' +
+                    'background:var(--bg);border-radius:4px;' +
+                    'font-size:0.75rem;">' +
+                    '<strong>' + escapeHtml(nameFor(relatedId)) +
+                    '</strong>';
+                if (role && role !== 'parent') {
+                    out += ' <span style="color:var(--text-dim);">' +
+                        '(' + escapeHtml(role) + ')</span>';
+                }
+                if (details) {
+                    out += '<div style="color:var(--text-dim);' +
+                        'font-size:0.65rem;">' +
+                        escapeHtml(details) + '</div>';
+                }
+                if (item.notes) {
+                    out += '<div style="color:var(--text-dim);' +
+                        'font-size:0.65rem;">' +
+                        escapeHtml(item.notes) + '</div>';
+                }
+                out += '</div>';
+            }
+            return out + '</div>';
+        }
+
+        html += renderEdges(parents, 'Parents', 'parentId', 'parentRole');
+        html += renderEdges(children, 'Children', 'childId', 'parentRole');
+
+        var siblings = summary.siblings || [];
+        if (siblings.length) {
+            html += '<div style="margin-bottom:6px;">' +
+                '<strong style="font-size:0.75rem;">Siblings</strong>';
+            for (var si = 0; si < siblings.length; si++) {
+                html += '<div style="padding:4px 8px;margin-top:3px;' +
+                    'background:var(--bg);border-radius:4px;' +
+                    'font-size:0.75rem;">' +
+                    escapeHtml(nameFor(siblings[si])) + '</div>';
+            }
+            html += '</div>';
+        }
+
+        if (!parents.length && !children.length && !siblings.length) {
+            html += '<p class="empty-state" style="padding:6px;' +
+                'font-size:0.75rem;">No family links recorded.</p>';
+        }
+
+        html += '</div>';
+        return html;
+    }
+
     // ---- Social tab ----
 
     function renderSocialTab(detail) {
         var html = '<div class="detail-section" style="' +
             SECTION_STYLE + '">';
+
+        html += renderFamilyRelationships(detail);
 
         html += '<h4 style="color:var(--accent);font-size:0.85rem;' +
             'margin:4px 0 8px 0;">Social Connections</h4>';
