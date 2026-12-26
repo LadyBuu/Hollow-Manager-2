@@ -14,8 +14,9 @@
  *   - Career-transition cascade into professional teams.
  *
  * WHAT THIS DOES NOT OWN:
- *   - classIds, disciplineIds, parentIds, eliminations,
- *     eliminatedWeeks. Preserved by save, but not originated here.
+ *   - classIds, disciplineIds, legacy parentIds, eliminations,
+ *     eliminatedWeeks. Preserved by save. New family links live in
+ *     data.parentChildEdges and are managed by FamilyRelationships.
  *   - Death cascade implementation. Delegates to
  *     TeamCore.endStintsForCharacter.
  *   - Career-transition cascade implementation. Same.
