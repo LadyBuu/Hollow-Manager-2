@@ -15,6 +15,7 @@
     var _characterId = null;
     var _editingEdgeId = null;
     var _onChanged = null;
+    var _clickBound = false;
 
     function escapeHtml(value) {
         var DU = window.DomUtils;
@@ -75,6 +76,7 @@
         _characterId = null;
         _editingEdgeId = null;
         _onChanged = null;
+        _clickBound = false;
         if (modal && window.Modal &&
             typeof window.Modal.closeModal === 'function') {
             window.Modal.closeModal(modal);
@@ -381,17 +383,20 @@
             form.addEventListener('submit', saveForm);
         }
 
-        _content.addEventListener('click', function(event) {
-            var target = event.target;
-            if (!target || typeof target.closest !== 'function') { return; }
-            var action = target.closest('[data-family-action]');
-            if (!action) { return; }
-            var type = action.getAttribute('data-family-action');
-            if (type === 'close') { close(); }
-            else if (type === 'reset') { resetForm(); }
-            else if (type === 'edit') { editEdge(action.getAttribute('data-edge-id')); }
-            else if (type === 'remove') { removeEdge(action.getAttribute('data-edge-id')); }
-        });
+        if (!_clickBound) {
+            _content.addEventListener('click', function(event) {
+                var target = event.target;
+                if (!target || typeof target.closest !== 'function') { return; }
+                var action = target.closest('[data-family-action]');
+                if (!action) { return; }
+                var type = action.getAttribute('data-family-action');
+                if (type === 'close') { close(); }
+                else if (type === 'reset') { resetForm(); }
+                else if (type === 'edit') { editEdge(action.getAttribute('data-edge-id')); }
+                else if (type === 'remove') { removeEdge(action.getAttribute('data-edge-id')); }
+            });
+            _clickBound = true;
+        }
     }
 
     function open(characterId, onChanged) {
