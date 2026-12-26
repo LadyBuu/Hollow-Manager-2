@@ -1416,7 +1416,7 @@
 
                 <div class="form-group" style="margin-top:8px;padding-top:10px;border-top:1px solid var(--border-soft);">
                     <label style="font-size:0.75rem;color:var(--text);font-weight:600;display:block;margin-bottom:4px;">Full Name History</label>
-                    <p class="field-hint" style="font-size:0.62rem;color:var(--text-dim);margin:0 0 8px;">Record each transition from the previous name to the new one. These records never change the character's current name above.</p>
+                    <p class="field-hint" style="font-size:0.62rem;color:var(--text-dim);margin:0 0 8px;">Record each transition from the previous name to the new one. Records are ordered oldest to newest; undated records appear last. They never change the current name above.</p>
                     <div id="name-history-container"></div>
                     <button type="button" id="add-name-history-btn" class="small secondary" style="margin-top:6px;font-size:0.65rem;padding:3px 10px;">+ Add Name Transition</button>
                     <div id="previous-names-container" style="display:none;"></div>
