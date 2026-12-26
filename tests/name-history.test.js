@@ -17,7 +17,7 @@ test('name history sorts exact dates and year-only entries chronologically', () 
         { id: 'early', year: 2020, from: { last: 'Old' }, to: { last: 'A' } },
         { id: 'unknown', from: { last: 'Mystery' } }
     ] });
-    assert.deepEqual(history.entries.map(entry => entry.id), ['early', 'middle', 'late', 'unknown']);
+    assert.deepEqual(Array.from(history.entries).map(entry => entry.id), ['early', 'middle', 'late', 'unknown']);
 });
 test('ISO dates use the native date pattern and years below 100 remain valid', () => {
     const H = loadModel();
@@ -26,7 +26,7 @@ test('ISO dates use the native date pattern and years below 100 remain valid', (
         { id: 'year-12', year: 12, from: { last: 'B' } },
         { id: 'year-100', year: 100, from: { last: 'C' } }
     ] });
-    assert.deepEqual(history.entries.map(entry => entry.id), ['year-12', 'year-50', 'year-100']);
+    assert.deepEqual(Array.from(history.entries).map(entry => entry.id), ['year-12', 'year-50', 'year-100']);
 });
 test('migration preserves legacy previous-name metadata', () => {
     const H = loadModel();
