@@ -2114,6 +2114,20 @@
         var parentAName = CharacterQueries.getDisplayName(parentA);
         var parentBName = CharacterQueries.getDisplayName(parentB);
 
+        function parentRoleFor(character) {
+            var gender = String(character && character.gender || '')
+                .trim().toLowerCase();
+            if (gender === 'female' || gender === 'f' ||
+                gender === 'woman' || gender === 'girl') {
+                return 'mother';
+            }
+            if (gender === 'male' || gender === 'm' ||
+                gender === 'man' || gender === 'boy') {
+                return 'father';
+            }
+            return 'parent';
+        }
+
         var IU = getIdUtils();
         var childId = IU.generateId('char');
         var now = new Date().toISOString();
@@ -2145,6 +2159,12 @@
                     return {
                         valid: false,
                         message: 'One or both parents no longer exist.'
+                    };
+                }
+                if (parentAIdStr === parentBIdStr) {
+                    return {
+                        valid: false,
+                        message: 'Choose two different parents.'
                     };
                 }
                 return { valid: true };
@@ -2188,7 +2208,7 @@
                     parentId: parentAIdStr,
                     childId: childId,
                     parentType: 'biological',
-                    parentRole: 'parent',
+                    parentRole: parentRoleFor(snapA),
                     startYear: edgeStartYear,
                     endYear: null,
                     status: 'ongoing',
@@ -2199,7 +2219,7 @@
                     parentId: parentBIdStr,
                     childId: childId,
                     parentType: 'biological',
-                    parentRole: 'parent',
+                    parentRole: parentRoleFor(snapB),
                     startYear: edgeStartYear,
                     endYear: null,
                     status: 'ongoing',
