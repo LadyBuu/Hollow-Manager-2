@@ -2,7 +2,7 @@
  * js/core/database.js - IndexedDB Operations
  * Path: js/core/database.js
  *
- * DATA_VERSION: 35
+ * DATA_VERSION: 36
  *
  * Migrations run in sequence from the stored `_dataVersion` up to
  * DATA_VERSION. Each migration function documents its own purpose,
