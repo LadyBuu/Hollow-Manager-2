@@ -435,7 +435,15 @@
         row.className = 'previous-name-row';
         var input = document.createElement('input');
         input.type = 'text'; input.className = 'previous-name-input';
-        input.placeholder = 'Previous name...'; input.value = value || '';
+        input.placeholder = 'Previous name...';
+        var legacyObject = value && typeof value === 'object' ? value : null;
+        input.value = legacyObject
+            ? String(legacyObject.name || legacyObject.display || legacyObject.fullName || legacyObject.surname || '')
+            : (value || '');
+        if (legacyObject) {
+            input.dataset.legacyValue = JSON.stringify(legacyObject);
+            input.dataset.legacyDisplay = input.value;
+        }
         var removeBtn = document.createElement('button');
         removeBtn.type = 'button'; removeBtn.className = 'remove-previous-name small danger';
         removeBtn.textContent = '\\u2715'; removeBtn.setAttribute('aria-label', 'Remove previous name');
@@ -505,6 +513,19 @@
         notes.style.cssText = 'width:100%;padding:5px 6px;background:var(--bg);border:1px solid var(--border);color:var(--text);border-radius:4px;font-size:0.7rem;resize:vertical;';
         notesLabel.appendChild(notes); row.appendChild(notesLabel);
         container.appendChild(row); return row;
+    }
+
+    function collectLegacyPreviousNames(form) {
+        var values = [], inputs = form ? form.querySelectorAll('.previous-name-input') : [];
+        for (var i = 0; i < inputs.length; i++) {
+            var input = inputs[i], value = String(input.value || '').trim();
+            if (input.dataset.legacyValue && value === input.dataset.legacyDisplay) {
+                try { values.push(JSON.parse(input.dataset.legacyValue)); continue; }
+                catch (e) {}
+            }
+            if (value) values.push(value);
+        }
+        return values;
     }
 
     function collectNameHistory(form) {
@@ -787,10 +808,7 @@
             }
         }
 
-        var prevInputs = form.querySelectorAll('.previous-name-input');
-        for (var p = 0; p < prevInputs.length; p++) {
-            snapshot.previousNames.push(prevInputs[p].value);
-        }
+        snapshot.previousNames = collectLegacyPreviousNames(form);
         snapshot.nameHistory = collectNameHistory(form);
 
         var careerRows = form.querySelectorAll(
@@ -2246,14 +2264,7 @@
         var statMax = getStatMax();
         var statDefault = getStatDefault();
 
-        var previousNames = [];
-        var prevInputs = form.querySelectorAll(
-            '.previous-name-input'
-        );
-        for (var i = 0; i < prevInputs.length; i++) {
-            var val = prevInputs[i].value.trim();
-            if (val) { previousNames.push(val); }
-        }
+        var previousNames = collectLegacyPreviousNames(form);
 
         var displayParts = {
             first:    FormUtils.getField('char-displayFirst') === true,
