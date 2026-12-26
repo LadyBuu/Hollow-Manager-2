@@ -2121,7 +2121,7 @@
         var childRecord = Object.assign({}, normalised, {
             id: childId,
             classIds: [],
-            parentIds: [parentAIdStr, parentBIdStr],
+            parentIds: [],
             hp: typeof normalised.hp === 'number' ? normalised.hp : 0,
             mp: typeof normalised.mp === 'number' ? normalised.mp : 0,
             weapons: Array.isArray(normalised.weapons)
@@ -2173,6 +2173,39 @@
                 }
 
                 data.characters.push(childRecord);
+
+                var FamilyRelationships = window.FamilyRelationships;
+                if (!FamilyRelationships ||
+                    typeof FamilyRelationships.addEdge !== 'function') {
+                    throw new Error(
+                        'Family relationship service is unavailable.'
+                    );
+                }
+
+                var birthYear = parseInt(childRecord.birthYear, 10);
+                var edgeStartYear = isFinite(birthYear) ? birthYear : null;
+                FamilyRelationships.addEdge(data, {
+                    parentId: parentAIdStr,
+                    childId: childId,
+                    parentType: 'biological',
+                    parentRole: 'parent',
+                    startYear: edgeStartYear,
+                    endYear: null,
+                    status: 'ongoing',
+                    notes: '',
+                    source: 'hollow'
+                });
+                FamilyRelationships.addEdge(data, {
+                    parentId: parentBIdStr,
+                    childId: childId,
+                    parentType: 'biological',
+                    parentRole: 'parent',
+                    startYear: edgeStartYear,
+                    endYear: null,
+                    status: 'ongoing',
+                    notes: '',
+                    source: 'hollow'
+                });
 
                 var socialFailure = null;
                 var SocialCore = getSocialCore();
@@ -2329,11 +2362,15 @@
             var c = data.characters[i];
             if (!c || !c.id) { continue; }
             if (String(c.id) === String(childRecord.id)) { continue; }
-            if (!Array.isArray(c.parentIds)) { continue; }
+            var FamilyRelationships = window.FamilyRelationships;
+            var candidateParents = FamilyRelationships &&
+                typeof FamilyRelationships.getParents === 'function'
+                ? FamilyRelationships.getParents(data, c.id)
+                : (Array.isArray(c.parentIds) ? c.parentIds : []);
 
             var shared = 0;
-            for (var j = 0; j < c.parentIds.length; j++) {
-                if (parentIdSet[String(c.parentIds[j])]) {
+            for (var j = 0; j < candidateParents.length; j++) {
+                if (parentIdSet[String(candidateParents[j])]) {
                     shared++;
                 }
             }
@@ -3170,6 +3207,7 @@
             mutate: function(data) {
                 var cascade = {
                     teamMembershipsRemoved: 0,
+                    familyEdgesRemoved: 0,
                     parentRefsStripped: 0,
                     departmentMembershipsRemoved: 0,
                     departmentHeadCleared: 0,
@@ -3194,6 +3232,13 @@
                         cascade.teamMembershipsRemoved +=
                             before - team.members.length;
                     }
+                }
+
+                var FamilyRelationships = window.FamilyRelationships;
+                if (FamilyRelationships &&
+                    typeof FamilyRelationships.removeCharacterEdges === 'function') {
+                    cascade.familyEdgesRemoved =
+                        FamilyRelationships.removeCharacterEdges(data, targetId);
                 }
 
                 if (Array.isArray(data.characters)) {
@@ -3515,6 +3560,7 @@
                 }
 
                 data.characters = [];
+                data.parentChildEdges = [];
 
                 return { deletedCount: count, cascadesRun: deletedIds.length };
             },
