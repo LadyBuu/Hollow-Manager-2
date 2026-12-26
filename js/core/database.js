@@ -59,7 +59,7 @@
 
     var DB_NAME = 'HollowBladesDB';
     var DB_VERSION = 1;
-    var DATA_VERSION = 35;
+    var DATA_VERSION = 36;
     var STORE_NAME = 'appData';
     var BACKUP_KEY_PREFIX = 'mainData_backup_pre_v';
 
@@ -201,6 +201,7 @@
         return {
             _dataVersion: DATA_VERSION,
             characters: [],
+            parentChildEdges: [],
             teams: [],
             departments: [],
             tournaments: [],
@@ -907,6 +908,7 @@
                 case 32: migrateToVersion33(data); break;
                 case 33: migrateToVersion34(data); break;
                 case 34: migrateToVersion35(data); break;
+                case 35: migrateToVersion36(data); break;
                 default:
                     throw new Error(
                         '[Database] No migration is registered for data ' +
@@ -3017,6 +3019,108 @@
         data._dataVersion = 35;
     }
 
+
+    /**
+     * v36 — Move legacy character.parentIds links into the dedicated
+     * parentChildEdges collection. The old arrays are intentionally
+     * retained for one compatibility cycle; they are no longer the
+     * source of truth for newly created family links.
+     *
+     * Legacy parentIds did not encode biological/adoptive status,
+     * parental role, or dates. The migration therefore uses
+     * parentType="unknown" and parentRole="parent" rather than
+     * inventing facts. Existing social.relationships are untouched.
+     *
+     * Idempotency: an existing edge with the same parent/child pair
+     * prevents a duplicate, even if the migration is re-run.
+     */
+    function migrateToVersion36(data) {
+        if (!Array.isArray(data.parentChildEdges)) {
+            data.parentChildEdges = [];
+        }
+
+        var edges = data.parentChildEdges;
+        var seenPairs = Object.create(null);
+        var existing = 0;
+        var migrated = 0;
+        var malformed = 0;
+
+        function pairKey(parentId, childId) {
+            return String(parentId) + '\\u0000' + String(childId);
+        }
+
+        for (var e = 0; e < edges.length; e++) {
+            var edge = edges[e];
+            if (!edge || typeof edge !== 'object' || Array.isArray(edge)) {
+                malformed++;
+                continue;
+            }
+            if (edge.parentId === undefined || edge.childId === undefined) {
+                continue;
+            }
+            seenPairs[pairKey(edge.parentId, edge.childId)] = true;
+            existing++;
+        }
+
+        var characters = Array.isArray(data.characters)
+            ? data.characters : [];
+
+        for (var c = 0; c < characters.length; c++) {
+            var child = characters[c];
+            if (!child || typeof child !== 'object' ||
+                !Array.isArray(child.parentIds)) {
+                continue;
+            }
+
+            for (var p = 0; p < child.parentIds.length; p++) {
+                var parentId = child.parentIds[p];
+                if (parentId === undefined || parentId === null ||
+                    String(parentId).trim() === '') {
+                    malformed++;
+                    continue;
+                }
+
+                var parentIdStr = String(parentId);
+                var childIdStr = String(child.id || '');
+                if (!childIdStr || parentIdStr === childIdStr) {
+                    malformed++;
+                    continue;
+                }
+
+                var key = pairKey(parentIdStr, childIdStr);
+                if (seenPairs[key]) {
+                    continue;
+                }
+
+                edges.push({
+                    id: 'family_legacy_' +
+                        encodeURIComponent(parentIdStr) + '_' +
+                        encodeURIComponent(childIdStr),
+                    parentId: parentIdStr,
+                    childId: childIdStr,
+                    parentType: 'unknown',
+                    parentRole: 'parent',
+                    startYear: null,
+                    endYear: null,
+                    status: 'ongoing',
+                    notes: '',
+                    source: 'legacy-parentIds'
+                });
+                seenPairs[key] = true;
+                migrated++;
+            }
+        }
+
+        console.log(
+            '[Database] v36: family edge migration. ' +
+            'Existing edges: ' + existing + '. ' +
+            'Migrated from parentIds: ' + migrated + '. ' +
+            'Malformed references skipped: ' + malformed + '.'
+        );
+
+        data._dataVersion = 36;
+    }
+
     // ============================================================
     // NORMALISE DATA STRUCTURE
     // ============================================================
@@ -3026,6 +3130,7 @@
 
         if (!Array.isArray(data.tournaments)) { data.tournaments = []; repaired = true; }
         if (!Array.isArray(data.characters)) { data.characters = []; repaired = true; }
+        if (!Array.isArray(data.parentChildEdges)) { data.parentChildEdges = []; repaired = true; }
         if (!Array.isArray(data.teams)) { data.teams = []; repaired = true; }
         if (!Array.isArray(data.departments)) { data.departments = []; repaired = true; }
         if (!Array.isArray(data.missions)) { data.missions = []; repaired = true; }
