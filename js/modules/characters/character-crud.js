@@ -2207,40 +2207,9 @@
                     source: 'hollow'
                 });
 
-                var socialFailure = null;
-                var SocialCore = getSocialCore();
-                if (SocialCore &&
-                    typeof SocialCore.addRelationshipsInTransaction ===
-                    'function') {
-                    try {
-                        var relationships = buildChildRelationships(
-                            data, childRecord, snapA, snapB
-                        );
-                        SocialCore.addRelationshipsInTransaction(
-                            data, relationships
-                        );
-                    } catch (e) {
-                        socialFailure =
-                            'Social links could not be created: ' +
-                            (e && e.message ? e.message : 'unknown error');
-                        console.warn(
-                            '[CharacterCRUD] createChild social link ' +
-                            'failure:', e
-                        );
-                    }
-                } else {
-                    socialFailure =
-                        'SocialCore unavailable; child created ' +
-                        'without social links.';
-                    console.warn(
-                        '[CharacterCRUD] ' + socialFailure
-                    );
-                }
-
                 return {
                     child: childRecord,
-                    childId: childId,
-                    socialFailure: socialFailure
+                    childId: childId
                 };
             },
 
@@ -2251,13 +2220,7 @@
                     childRecord.lastName;
             },
 
-            successMessage: function(result) {
-                if (result && result.socialFailure) {
-                    return 'Child created. Warning: ' +
-                        result.socialFailure;
-                }
-                return 'Child created successfully!';
-            },
+            successMessage: 'Child created successfully!',
             failureMessage: 'Failed to create child.'
         });
 
