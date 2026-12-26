@@ -429,6 +429,22 @@
         document.getElementById('close-character-detail-btn')
             .addEventListener('click', close);
 
+        // Family relationship editor is delegated because the Social
+        // panel is re-rendered whenever the user switches tabs.
+        tabContent.addEventListener('click', function(e) {
+            var target = e.target;
+            if (!target || typeof target.closest !== 'function') { return; }
+            var action = target.closest('[data-family-action="manage"]');
+            if (!action) { return; }
+            var Editor = window.FamilyRelationshipEditor;
+            if (Editor && typeof Editor.open === 'function' &&
+                state.characterId) {
+                Editor.open(state.characterId, function() {
+                    refresh();
+                });
+            }
+        });
+
         // Tab switching: click.
         var tabButtons = tabs.querySelectorAll('.detail-tab-btn');
         for (var bi = 0; bi < tabButtons.length; bi++) {
@@ -1326,8 +1342,12 @@
 
         var html = '<div class="detail-section" style="' +
             SECTION_STYLE + '">';
-        html += '<h4 style="color:var(--accent);font-size:0.85rem;' +
-            'margin:4px 0 8px 0;">Family Relationships</h4>';
+        html += '<div style="display:flex;align-items:center;' +
+            'justify-content:space-between;gap:8px;">' +
+            '<h4 style="color:var(--accent);font-size:0.85rem;' +
+            'margin:4px 0 8px 0;">Family Relationships</h4>' +
+            '<button type="button" class="secondary small" ' +
+            'data-family-action="manage">Manage</button></div>';
 
         function renderEdges(items, title, idField, roleField) {
             if (!items.length) { return ''; }
