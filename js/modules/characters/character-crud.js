@@ -189,7 +189,6 @@
     function getTeamCore() { return window.TeamCore || null; }
     function getAcademyCascade() { return window.AcademyCascade || null; }
     function getAcademyEnrolments() { return window.AcademyEnrolments || null; }
-    function getSocialCore() { return window.SocialCore || null; }
     function getSocialChildFactory() { return window.SocialChildFactory || null; }
     function getCharacterStrip() { return window.CharacterStrip || null; }
     function getValidationUtils() { return window.ValidationUtils || null; }
