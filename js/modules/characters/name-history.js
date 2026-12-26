@@ -27,7 +27,7 @@
       var stamp=Date.parse(entry.date);
       if(Number.isFinite(stamp))return stamp;
     }
-    if(entry.year!=null&&Number.isFinite(Number(entry.year)))return Number(entry.year)*366*86400000;
+    if(entry.year!=null&&Number.isFinite(Number(entry.year)))return Date.UTC(Number(entry.year),0,1);
     return null;
   }
   function sortEntries(entries){
