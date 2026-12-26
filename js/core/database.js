@@ -3046,7 +3046,7 @@
         var malformed = 0;
 
         function pairKey(parentId, childId) {
-            return String(parentId) + '\\u0000' + String(childId);
+            return JSON.stringify([String(parentId), String(childId)]);
         }
 
         for (var e = 0; e < edges.length; e++) {
