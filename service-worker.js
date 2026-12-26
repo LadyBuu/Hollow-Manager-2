@@ -4,7 +4,7 @@
  */
 'use strict';
 
-var CACHE_NAME = 'hollow-manager-shell-v12';
+var CACHE_NAME = 'hollow-manager-shell-v13';
 var SHELL_FILES = [
     './index.html',
     './word-hoard/',
@@ -64,6 +64,8 @@ var SHELL_FILES = [
     './js/utils/range-utils.js',
     './js/modules/tournaments/tournament-rules.js',
     './js/modules/characters/character-queries.js',
+    './js/modules/characters/family-relationships.js',
+    './js/modules/characters/family-relationship-editor.js',
     './js/modules/teams/team-queries.js',
     './js/modules/shared/queries/tournament-queries.js',
     './js/modules/missions/mission-queries.js',
