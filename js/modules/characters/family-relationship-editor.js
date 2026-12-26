@@ -294,9 +294,9 @@
             startYear: startYear,
             endYear: endYear,
             status: field('family-edge-status').value,
-            notes: field('family-edge-notes').value,
-            source: 'hollow'
+            notes: field('family-edge-notes').value
         };
+        if (!_editingEdgeId) { payload.source = 'hollow'; }
 
         Pipeline.performMutation({
             validate: function(data) {
@@ -309,6 +309,20 @@
                     });
                 if (!exists) {
                     return { valid: false, message: 'Related character no longer exists.' };
+                }
+                var edges = Array.isArray(data.parentChildEdges)
+                    ? data.parentChildEdges : [];
+                var conflict = edges.some(function(edge) {
+                    return edge &&
+                        String(edge.id) !== String(_editingEdgeId || '') &&
+                        String(edge.parentId) === String(parentId) &&
+                        String(edge.childId) === String(childId);
+                });
+                if (conflict) {
+                    return {
+                        valid: false,
+                        message: 'That parent-child link already exists. Edit the existing relationship instead.'
+                    };
                 }
                 return { valid: true };
             },
