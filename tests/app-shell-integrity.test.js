@@ -51,7 +51,7 @@ test('service-worker shell paths exist and standalone utilities are available of
         'discipline-timetable/app.js', 'word-hoard/index.html',
         'word-hoard/style.css', 'word-hoard/word-hoard.js'
     ]) assert.ok(cachedPaths.includes(asset), asset + ' must be cached');
-    assert.match(serviceWorker, /hollow-manager-shell-v13/);
+    assert.match(serviceWorker, /hollow-manager-shell-v14/);
 });
 
 test('main-app critical script dependencies retain their required order', () => {
