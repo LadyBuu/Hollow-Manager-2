@@ -162,3 +162,66 @@ test('JSON import routes Story envelopes to the additive adapter before the back
     assert.ok(storyGuard < fullImport, 'Story payload must be intercepted before full backup restore');
     assert.match(ui.slice(storyGuard, fullImport), /StoryImport\.open\(result\.data\)/);
 });
+
+
+test('imports selected characters first and remaps family edge endpoints to Hollow IDs', async function() {
+    const data = { characters: [], parentChildEdges: [] };
+    let nextId = 0;
+    const window = {
+        data: data,
+        CharacterQueries: {
+            getDisplayName: character => [character.firstName, character.lastName].filter(Boolean).join(' ')
+        },
+        CharacterCRUD: {
+            save: dto => {
+                const id = 'hollow-' + (++nextId);
+                data.characters.push(Object.assign({}, dto, { id: id }));
+                return Promise.resolve({ success: true, data: { id: id } });
+            }
+        },
+        FamilyRelationships: {
+            upsertEdge: function(store, edge) {
+                const existing = store.parentChildEdges.find(item =>
+                    item.parentId === edge.parentId && item.childId === edge.childId
+                );
+                if (existing) {
+                    Object.assign(existing, edge, { id: existing.id });
+                    return { success: true, added: false, updated: true, edge: existing };
+                }
+                const created = Object.assign({ id: 'local-edge-' + store.parentChildEdges.length }, edge);
+                store.parentChildEdges.push(created);
+                return { success: true, added: true, updated: false, edge: created };
+            }
+        },
+        MutationPipeline: {
+            performMutation: function(config) {
+                const validation = config.validate(data);
+                if (!validation.valid) {
+                    return Promise.resolve({ success: false, message: validation.message });
+                }
+                return Promise.resolve({ success: true, data: config.mutate(data) });
+            }
+        }
+    };
+    const Importer = load(window);
+    const plan = Importer.prepare(payload([
+        { id: 'story-parent', firstName: 'Parent', lastName: 'One' },
+        { id: 'story-child', firstName: 'Child', lastName: 'One' }
+    ], [{
+        id: 'story-edge-1',
+        parentId: 'story-parent',
+        childId: 'story-child',
+        parentType: 'biological',
+        parentRole: 'mother',
+        status: 'ongoing'
+    }]), []);
+    plan.rows.forEach(row => { row.selected = true; });
+
+    const result = await Importer.importSelected(plan, true);
+    assert.equal(result.added, 2);
+    assert.equal(result.failed, 0);
+    assert.equal(result.edgesAdded, 1);
+    assert.equal(data.parentChildEdges[0].parentId, 'hollow-1');
+    assert.equal(data.parentChildEdges[0].childId, 'hollow-2');
+    assert.equal(data.parentChildEdges[0].externalIds.story, 'story-edge-1');
+});
