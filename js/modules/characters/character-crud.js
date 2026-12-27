@@ -1505,6 +1505,14 @@
             data.deathAge = '';
         }
 
+        // ---- Cross-application identity ----
+        // External IDs are source-specific and additive. They must survive
+        // ordinary character edits and merge when another app is imported.
+        if (charData.externalIds && typeof charData.externalIds === 'object' &&
+            !Array.isArray(charData.externalIds)) {
+            data.externalIds = JSON.parse(JSON.stringify(charData.externalIds));
+        }
+
         // ---- Always-included cache: deceased ----
         var lookupRecord = charData;
         if (data.deathYear !== undefined) {
@@ -1739,6 +1747,14 @@
         var merged = Object.assign(
             {}, current, normalisedWithoutSpecialMoves, preserved
         );
+
+        if (normalised.externalIds) {
+            merged.externalIds = Object.assign(
+                {},
+                current.externalIds || {},
+                normalised.externalIds
+            );
+        }
 
         if (dtoHasSpecialMoves) {
             merged.specialMoves = mergedSpecialMoves;
