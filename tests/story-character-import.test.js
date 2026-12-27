@@ -190,7 +190,7 @@ test('imports selected characters first and remaps family edge endpoints to Holl
                     Object.assign(existing, edge, { id: existing.id });
                     return { success: true, added: false, updated: true, edge: existing };
                 }
-                const created = Object.assign({ id: 'local-edge-' + store.parentChildEdges.length }, edge);
+                const created = Object.assign({}, edge, { id: edge.id || 'local-edge-' + store.parentChildEdges.length });
                 store.parentChildEdges.push(created);
                 return { success: true, added: true, updated: false, edge: created };
             }
