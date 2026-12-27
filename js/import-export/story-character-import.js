@@ -484,6 +484,7 @@
         isStoryPayload: isStoryPayload,
         prepare: prepare,
         toCharacterDTO: toCharacterDTO,
+        importSelected: importSelected,
         open: open,
         close: close
     });
