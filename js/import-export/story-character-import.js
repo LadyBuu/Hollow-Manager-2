@@ -179,6 +179,16 @@
             dto.firstName = parts.shift() || '';
             dto.lastName = parts.join(' ');
         }
+        if (existing) {
+            if (!Object.prototype.hasOwnProperty.call(source, 'firstName') &&
+                !Object.prototype.hasOwnProperty.call(source, 'name')) {
+                dto.firstName = existing.firstName || '';
+            }
+            if (!Object.prototype.hasOwnProperty.call(source, 'lastName') &&
+                !Object.prototype.hasOwnProperty.call(source, 'name')) {
+                dto.lastName = existing.lastName || '';
+            }
+        }
         if (source.id !== undefined && source.id !== null) {
             dto.externalIds = Object.assign({}, clone(source.externalIds || {}), {
                 story: clean(source.id)
