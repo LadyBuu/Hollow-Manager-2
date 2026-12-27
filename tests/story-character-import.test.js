@@ -67,7 +67,9 @@ test('recognises only Story Organiser character/family envelopes', function() {
         application: { name: 'Hollow Manager 2' },
         data: { characters: [], parentChildEdges: [] }
     }), false);
-    const incomplete = payload([], []);\n    delete incomplete.data.parentChildEdges;\n    assert.equal(Importer.isStoryPayload(incomplete), false);
+    const incomplete = payload([], []);
+    delete incomplete.data.parentChildEdges;
+    assert.equal(Importer.isStoryPayload(incomplete), false);
 });
 
 test('matches Hollow source IDs before names and avoids duplicate index hits', function() {
