@@ -71,16 +71,22 @@
         var incomingIds = Object.create(null);
         var rows = [];
 
+        function addIndex(index, key, character) {
+            if (!key) { return; }
+            var list = index[key] || (index[key] = []);
+            if (list.indexOf(character) === -1) { list.push(character); }
+        }
+
         existing.forEach(function(character) {
             if (!character) { return; }
             var hollowId = clean(character.id);
             var externalHollow = clean(character.externalIds && character.externalIds.hollow);
-            if (hollowId) { (byHollowId[hollowId] || (byHollowId[hollowId] = [])).push(character); }
-            if (externalHollow) { (byHollowId[externalHollow] || (byHollowId[externalHollow] = [])).push(character); }
+            addIndex(byHollowId, hollowId, character);
+            addIndex(byHollowId, externalHollow, character);
             var storyId = clean(character.externalIds && character.externalIds.story);
-            if (storyId) { (byStoryId[storyId] || (byStoryId[storyId] = [])).push(character); }
+            addIndex(byStoryId, storyId, character);
             var name = normalName(nameOf(character));
-            if (name) { (byName[name] || (byName[name] = [])).push(character); }
+            addIndex(byName, name, character);
         });
 
         payload.data.characters.forEach(function(character) {
