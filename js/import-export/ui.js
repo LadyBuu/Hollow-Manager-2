@@ -480,6 +480,27 @@
                     return;
                 }
 
+                // Story Organiser exports use the shared hollow-blades
+                // envelope name, but they contain only character/family data.
+                // Never send them through the full-dataset replacement pipeline.
+                if (result.data && result.data.format === 'hollow-blades' &&
+                    result.data.application &&
+                    result.data.application.name === 'Story Organiser') {
+                    var StoryImport = window.StoryCharacterImport || null;
+                    if (!StoryImport ||
+                        typeof StoryImport.isStoryPayload !== 'function' ||
+                        typeof StoryImport.open !== 'function' ||
+                        !StoryImport.isStoryPayload(result.data)) {
+                        notifyError(
+                            'Story character import is unavailable or the file is incomplete. ' +
+                            'No Hollow data was changed.'
+                        );
+                        return;
+                    }
+                    StoryImport.open(result.data);
+                    return;
+                }
+
                 if (!JSONIO.hasData(result.data)) {
                     notifyWarning(
                         'No application data found in JSON file.'
