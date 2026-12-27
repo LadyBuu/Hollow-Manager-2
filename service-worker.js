@@ -4,7 +4,7 @@
  */
 'use strict';
 
-var CACHE_NAME = 'hollow-manager-shell-v14';
+var CACHE_NAME = 'hollow-manager-shell-v15';
 var SHELL_FILES = [
     './index.html',
     './word-hoard/',
@@ -84,6 +84,7 @@ var SHELL_FILES = [
     './js/import-export/cross-domain-validator.js',
     './js/import-export/import-pipeline.js',
     './js/import-export/json-io.js',
+    './js/import-export/story-character-import.js',
     './js/import-export/calendar-import.js',
     './js/import-export/character-export.js',
     './js/modules/missions/mission-csv.js',

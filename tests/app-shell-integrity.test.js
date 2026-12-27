@@ -51,7 +51,14 @@ test('service-worker shell paths exist and standalone utilities are available of
         'discipline-timetable/app.js', 'word-hoard/index.html',
         'word-hoard/style.css', 'word-hoard/word-hoard.js'
     ]) assert.ok(cachedPaths.includes(asset), asset + ' must be cached');
-    assert.match(serviceWorker, /hollow-manager-shell-v14/);
+    assert.match(serviceWorker, /hollow-manager-shell-v15/);
+});
+
+test('Story import adapter loads before the JSON import UI', () => {
+    const adapter = scriptPaths.indexOf('js/import-export/story-character-import.js');
+    const ui = scriptPaths.indexOf('js/import-export/ui.js');
+    assert.ok(adapter >= 0, 'Story import adapter is loaded');
+    assert.ok(ui > adapter, 'Story import adapter must load before its UI consumer');
 });
 
 test('main-app critical script dependencies retain their required order', () => {

@@ -64,4 +64,18 @@ Generated children receive biological parent edges because the child generator d
 
 The full application JSON export includes `parentChildEdges` as an optional section. Older backups without that section remain valid and are migrated from `parentIds` when loaded.
 
-A character-only profile JSON is not a full family export. Use a full application backup when preserving all family edges is required.
+A single-character JSON export remains a form-level fragment and does not create or replace family relationships.
+
+### Story Organiser character/family transfer
+
+Hollow recognises Story Organiser's `hollow-blades` export by its application marker and routes it to a separate additive import preview. This is not the full-backup restore flow.
+
+- Only `data.characters` and `data.parentChildEdges` are read.
+- Characters are matched by saved Hollow ID, then saved Story source ID, then a unique exact name. Ambiguous names are left unselected.
+- New characters and selected matches are imported through CharacterCRUD, preserving Hollow-only fields that Story does not supply.
+- Story source IDs are retained in `character.externalIds.story`; other source identifiers are merged rather than replaced.
+- Family links are imported only when both endpoint characters were selected and successfully matched/created. Their Story edge IDs are retained in `edge.externalIds.story`.
+- Imports are additive. Omitted characters, fields, and family links are not interpreted as deletions.
+- Hollow's teams, academy, classes, missions, tournaments, social graph, and other application domains are not touched.
+
+The Story import preview is separate from **Restore JSON backup**. Never send a Story character/family transfer through the full-dataset restore pipeline.
